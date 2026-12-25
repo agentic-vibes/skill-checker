@@ -1,13 +1,19 @@
 # Skill Checker
 
 [![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
-![CI](https://github.com/agentic-vibes/skill-checker/workflows/CI/badge.svg)
+[![CI](https://github.com/agentic-vibes/skill-checker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/agentic-vibes/skill-checker/actions/workflows/ci.yml)
 
 Skill Checker is a read-only static analyzer for Agent Skills. It checks catalog structure, validates `SKILL.md` metadata, follows local references and flags duplicate names. Checks run offline without executing scripts or calling a model.
 
-## Install with a package manager
+## Requirements
 
-On Debian and Ubuntu, install the standalone package below. The project also maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.4** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
+Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building from source requires Go 1.27.5.
+
+## Installation
+
+The [v0.1.0-beta.4 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.4) supplies all packages below. For the [diagnostic fixes tested on 100 skills](docs/popular-skills.md), [build from source](#build-from-source) on `main`.
+
+<a id="install-with-a-package-manager"></a>
 
 ### Debian and Ubuntu with apt-get
 
@@ -33,6 +39,8 @@ This installs a local package without adding an APT source. To upgrade, repeat t
 
 ### Homebrew on macOS and Linux
 
+The project maintains its own [formula](Formula/skill-checker.rb) outside Homebrew Core. Review the tap before adding it.
+
 ```sh
 brew tap agentic-vibes/skill-checker https://github.com/agentic-vibes/skill-checker.git
 brew install agentic-vibes/skill-checker/skill-checker
@@ -43,6 +51,8 @@ To upgrade an existing installation, run `brew update` followed by `brew upgrade
 
 ### Scoop on Windows
 
+The project maintains its own [manifest](bucket/skill-checker.json) outside Scoop Main. Review the bucket before adding it.
+
 ```powershell
 scoop bucket add agentic-vibes https://github.com/agentic-vibes/skill-checker.git
 scoop install agentic-vibes/skill-checker
@@ -51,9 +61,7 @@ skill-checker --version
 
 To upgrade an existing installation, run `scoop update` followed by `scoop update skill-checker`.
 
-## Install from GitHub Releases
-
-The [v0.1.0-beta.4 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.4) includes standalone binaries. You can run them without Go.
+### Install from GitHub Releases
 
 Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
 
@@ -63,7 +71,7 @@ Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/do
 | Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_arm64.tar.gz) |
 | Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_windows_arm64.zip) |
 
-### macOS and Linux
+#### macOS and Linux
 
 Open a terminal in the download directory. This example uses Apple Silicon. For another platform, set `file` to the exact archive name you downloaded. The commands verify the checksum before installing to `~/.local/bin`.
 
@@ -89,7 +97,7 @@ Open a terminal in the download directory. This example uses Apple Silicon. For 
 
 Add the `export` line to your shell profile if that directory is missing from `PATH` in new terminals.
 
-### Windows (PowerShell)
+#### Windows (PowerShell)
 
 Open PowerShell in the download directory. For ARM64, change `windows_amd64` to `windows_arm64`.
 
@@ -109,74 +117,49 @@ Add the directory printed by `$bin` to your user `Path` for future sessions.
 
 ### Build from source
 
-With Go 1.27.5, run these commands from the repository root. Use `./skill-checker` in the examples below when running the local build.
+Run from the repository root. An existing `skill-checker` binary in that directory will be replaced. Use `./skill-checker` in the examples below when running the local build.
 
 ```sh
 go build -o skill-checker ./cmd/skill-checker
 ./skill-checker --version
 ```
 
-## Output for AI agents
+## Configuration
 
-In **v0.1.0-beta.4**, `check` prints compact JSON by default. If your scripts parse the previous output, pass `--format text`. From a repository checkout, try the sample skill with the installed CLI.
+The CLI uses the `standard` profile and fails on errors by default. Pass `--config` to load a [local YAML policy](docs/configuration.md) for shared resources, severity levels or exceptions. When upgrading from beta 2, [add fingerprints to existing suppressions](docs/configuration.md#migrating-exceptions-from-beta-2).
+
+## Quick start
+
+From a repository with a `skills/` catalog, run `skill-checker check skills/`. Without a policy, each input directory establishes its own scan boundary. To try the [sample skill](testdata/good/SKILL.md) from a checkout of Skill Checker, run the following command at the repository root.
 
 ```sh
-skill-checker check --format agent testdata/good
+skill-checker check testdata/good
 ```
 
 ```json
 {"complete":true,"summary":{"skills":1,"errors":0,"warnings":0,"info":0,"suppressed":0}}
 ```
 
-Check `complete` first. An incomplete report includes a `reason`. The compact report groups findings by rule and status, with errors first. Each message maps file paths to rows of `[line, column, fingerprint]`. Zero means an unknown position. Suppressed findings include the reason as a fourth value.
-
-### Explain a finding
-
-Start with the compact report. Pass a fingerprint from a row to `explain` for one diagnosis. Use the same input paths, profile, mode and configuration. If you omit the paths, `explain` scans the current directory. These examples assume a catalog under `skills/` and use an illustrative fingerprint.
-
-```sh
-skill-checker check skills/
-skill-checker explain 79d50f08 skills/
-skill-checker check --format agent --verbose skills/
-```
-
-The explanation includes the observed and expected state, candidate files, related test locations, a suggested fix, confidence, a verification step and the full fingerprint. Review the evidence before editing. Rerun the same check and the relevant project tests after the change. The CLI never applies fixes.
-
-Use `--verbose` for detailed findings across the entire scan, `--format json` for the full metrics report, `--format text` for the previous display or `--format github` for annotations. The composite action retains GitHub annotations by default. See [diagnostic fields and search limits](docs/rules.md#agent-diagnostics).
-
-## Configuration
-
-**Upgrading from beta 2?** Existing suppressions require a [finding fingerprint](docs/configuration.md#migrating-exceptions-from-beta-2).
-
-No configuration file is required. The default `standard` profile checks the six portable frontmatter fields. Use `--config` to load a local YAML policy for shared resources, custom rules or exceptions.
-
-## Quick start
-
-For the GitHub release, confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.4`. From your project root, check a catalog by pointing the CLI at its directory.
-
-```sh
-skill-checker check skills/
-```
-
-To try the [sample skill](testdata/good/SKILL.md) from a checkout of this repository, run the following command from the repository root.
-
-```sh
-skill-checker check testdata/good
-```
-
-Expect one skill, zero findings and an exit code of `0`. To inspect the structured report for the same skill, pass the file directly.
-
-```sh
-skill-checker check --format json testdata/good/SKILL.md
-```
-
-A nested `SKILL.md` triggers a layout warning and stays outside the independent skill count. Each additional input path starts a separate scope.
-
 ## What it does
 
-The `claude-code` profile recognizes invocation flags, fork context, hooks and tool lists. The `codex` profile checks optional `agents/openai.yaml` metadata, icon paths and tool declarations.
+The checker validates frontmatter, detects nested skills and follows local references. A nested `SKILL.md` triggers a layout warning and stays outside the independent skill count. The `claude-code` profile recognizes invocation flags, fork context, hooks and tool lists. The `codex` profile checks optional `agents/openai.yaml` metadata, icon paths and tool declarations.
 
-Use `--format github` for workflow annotations or `--format json` for a machine-readable report on stdout. In JSON, check `complete` before interpreting `summary` and `findings`. Process diagnostics go to stderr.
+### Output for AI agents
+
+`check` writes compact JSON to stdout by default and diagnostics to stderr. Check `complete` first. An incomplete report includes a `reason`. The compact report groups findings by rule and status, with errors first. Each message maps file paths to rows of `[line, column, fingerprint]`. Zero means an unknown position. Suppressed findings include the reason as a fourth value.
+
+Pass a fingerprint from a row to `explain` with the same paths, profile, mode and configuration. It rescans the input and returns the observed and expected state, candidate files, related tests and a suggested fix. Review that evidence, edit the files and rerun the original check. The CLI never applies fixes.
+
+For example, from the [pinned agent-browser checkout](https://github.com/vercel-labs/agent-browser/tree/335ab46ba904ae5f899f7024edbcd93d2464e705), the standard profile flags the extra `hidden` field on line 5. Options precede the fingerprint.
+
+```sh
+skill-checker check --mode skill skills/agent-browser
+skill-checker explain --mode skill b2e86d50 skills/agent-browser
+```
+
+Use `--verbose` for detailed findings, `--format json` for full metrics, `--format text` for the previous display or `--format github` for annotations. See [diagnostic fields and search limits](docs/rules.md#agent-diagnostics).
+
+### Exit codes
 
 | Exit code | Meaning |
 | --- | --- |
@@ -200,6 +183,8 @@ skill-checker --help
 - [Architecture and development guidelines](AGENTS.md)
 
 ## Testing
+
+The [100-skill comparison](docs/popular-skills.md) lists pinned GitHub revisions, per-skill results and the limits of isolated scans. All 100 scans completed across 15 repositories.
 
 The [offline regression fixtures](testdata/regressions/README.md) include failing and corrected skills from seven catalog scenarios.
 
