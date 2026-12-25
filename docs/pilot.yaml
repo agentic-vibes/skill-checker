@@ -3,6 +3,9 @@ profile: standard
 reference-aliases:
   '@rules/': rules/
   '@skills/': skills/
+  '<skills>/': skills/
+  '<commands>/': commands/
+  'skills/': skills/
 exclude: ['**/.git/**', '**/node_modules/**', '**/vendor/**', '**/fixtures/**']
 rules:
   RESOURCE_ORPHAN: {severity: info}

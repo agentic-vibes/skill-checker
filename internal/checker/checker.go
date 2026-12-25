@@ -17,18 +17,20 @@ import (
 )
 
 type scan struct {
-	emitted      map[model.Finding]bool
-	cache        map[string]resource
-	work         int
-	c            config.Config
-	r            model.Report
-	budget       discovery.Budget
-	names        map[string]int
-	descriptions map[string]bool
-	scope        int
-	tree         discovery.Tree
-	prefix       string
-	aliases      []string
+	orphanCandidates []string
+	edges            map[string][]edge
+	emitted          map[model.Finding]bool
+	cache            map[string]resource
+	work             int
+	c                config.Config
+	r                model.Report
+	budget           discovery.Budget
+	names            map[string]int
+	descriptions     map[string]bool
+	scope            int
+	tree             discovery.Tree
+	prefix           string
+	aliases          []string
 }
 
 func Check(c config.Config, file string, paths []string, single bool) model.Report {
@@ -147,6 +149,8 @@ func (s *scan) input(file, p string, single bool) {
 	defer t.Close()
 	s.tree = discovery.Tree{Root: t, Config: s.c, Budget: &s.budget}
 	s.cache = map[string]resource{}
+	s.edges = map[string][]edge{}
+	s.orphanCandidates = nil
 	s.prefix = ""
 	if file == "" {
 		s.prefix = filepath.Base(root)
@@ -171,6 +175,8 @@ func (s *scan) input(file, p string, single bool) {
 	if e = s.tree.Discover(rel, 0, single, s.skill, s.unsafe); e != nil {
 		s.fail("Directory unreadable or discovery limit exceeded.")
 	}
+	s.reportCycles()
+	s.reportOrphans()
 	if count == s.r.Summary.Skills {
 		s.fail("No skills found in input. Expected SKILL.md.")
 	}
@@ -234,11 +240,12 @@ func (s *scan) skill(p string) {
 			emit(id, 0, 0, fmt.Sprintf("Measured %d.", n))
 		}
 	}
-	g := graph{s: s, seen: map[string]bool{p: true}, active: map[string]bool{p: true}, m: &m}
-	g.follow(p, dir, parser.Markdown(d.Body, d.Start, s.aliases, emit), 1)
+	g := graph{s: s, seen: map[string]bool{p: true}, m: &m}
+	g.queue = append(g.queue, document{p, dir, parser.Markdown(d.Body, d.Start, s.aliases, emit), 1})
 	if s.c.Profile == "codex" {
 		g.manifest(dir)
 	}
+	g.walk()
 	for _, sub := range []string{"scripts", "assets", "references"} {
 		g.orphans(filepath.Join(dir, sub), 1)
 	}

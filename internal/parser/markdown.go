@@ -13,7 +13,10 @@ import (
 
 var fence = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)$")
 var command = regexp.MustCompile("(?i)(?:^|[ \x60])(?:run|execute|through|via|bash|sh|node|python3?|ruby|php) +[\x60'\"]?$")
-var script = regexp.MustCompile("(^|[ \\t`'\"(])((?:\\./)?scripts[/\\\\][^\\s`'\"()]+)")
+
+// Plain resource paths in prose can be illustrative. Follow existing
+// files, but require an explicit command before reporting a missing script.
+var resourcePath = regexp.MustCompile(`(^|[ \t\x60'"])((?:\./)?(scripts|references|assets)[/\\][^\s\x60'"()]+)`)
 
 func Markdown(s string, start int, aliases []string, emit model.Emit) []model.Link {
 	b := []byte(s)
@@ -39,12 +42,11 @@ func Markdown(s string, start int, aliases []string, emit model.Emit) []model.Li
 			}
 			continue
 		}
-		for _, m := range script.FindAllStringSubmatchIndex(l, -1) {
+		for _, m := range resourcePath.FindAllStringSubmatchIndex(l, -1) {
 			before := l[:m[4]]
-			if !command.MatchString(before) && strings.TrimSpace(before) != "" && marker == "" {
-				continue
-			}
-			out = append(out, model.Link{Script: true, Target: strings.TrimRight(l[m[4]:m[5]], ".,;:"), Line: line})
+			target := strings.TrimRight(l[m[4]:m[5]], ".,;:")
+			explicit := l[m[6]:m[7]] == "scripts" && (command.MatchString(before) || strings.TrimSpace(before) == "" || marker != "")
+			out = append(out, model.Link{SkillRelative: true, Mention: !explicit, Target: target, Line: line})
 		}
 		for _, prefix := range aliases {
 			rest := l

@@ -7,7 +7,7 @@ Skill Checker is a read-only CLI for developers who maintain Agent Skills. It ch
 
 ## Requirements
 
-Building **v0.1.0-beta.1** from source requires Go 1.27.5. The compiled binary runs without Go or any other language runtime.
+Building **v0.1.0-beta.2** from source requires Go 1.27.5. The compiled binary runs without Go or any other language runtime.
 
 ## Installation
 

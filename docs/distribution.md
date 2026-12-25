@@ -10,7 +10,7 @@ On macOS or Linux, obtain SHA256SUMS and the corresponding archive from the same
 
 ```sh
 set -eu
-file=skill-checker_v0.1.0-beta.1_darwin_arm64.tar.gz
+file=skill-checker_v0.1.0-beta.2_darwin_arm64.tar.gz
 awk -v file="$file" '$2 == file { print }' SHA256SUMS | shasum -a 256 -c -
 tar xzf "$file" skill-checker
 install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
@@ -20,7 +20,7 @@ skill-checker --version
 Use darwin_amd64 for Intel Macs and linux_amd64 or linux_arm64 for Linux. Linux can use `sha256sum -c -`. For Windows PowerShell, select windows_amd64 or windows_arm64.
 
 ```powershell
-$file = 'skill-checker_v0.1.0-beta.1_windows_amd64.zip'
+$file = 'skill-checker_v0.1.0-beta.2_windows_amd64.zip'
 $entries = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
 if ($entries.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entries[0] -split '\s+')[0]) { throw 'Checksum mismatch' }
 Expand-Archive -Path $file -DestinationPath .\verified
@@ -29,7 +29,7 @@ Expand-Archive -Path $file -DestinationPath .\verified
 
 Put the verified exe on PATH. The manifest detects corrupt downloads. A compromised distribution account could replace both files. Verify provenance separately before deployment. Dry binaries are unsigned and have no macOS notarization.
 
-The generated `dist/skill-checker.rb` is a cask candidate for an approved agentic-vibes/tap. After a public release and tap review the intended command is `brew install --cask agentic-vibes/tap/skill-checker`. After tagging, Go users can use `go install github.com/agentic-vibes/skill-checker/cmd/skill-checker@v0.1.0-beta.1`. Update the version constant, examples and installer tests together before a new build.
+The generated `dist/skill-checker.rb` is a cask candidate for an approved agentic-vibes/tap. After a public release and tap review the intended command is `brew install --cask agentic-vibes/tap/skill-checker`. After tagging, Go users can use `go install github.com/agentic-vibes/skill-checker/cmd/skill-checker@v0.1.0-beta.2`. Update the version constant, examples and installer tests together before a new build.
 
 ## GitHub Actions
 
@@ -38,7 +38,7 @@ After publication, replace the placeholder with a reviewed full 40-character com
 ```yaml
 - uses: agentic-vibes/skill-checker@<reviewed-40-character-commit-sha>
   with:
-    version: v0.1.0-beta.1
+    version: v0.1.0-beta.2
     path: skills/
     config: skill-checker.yaml
     profile: standard
@@ -53,6 +53,6 @@ With the reviewed binary already on PATH, this step needs no downloads.
 ```yaml
 - shell: bash
   run: |
-    test "$(skill-checker --version)" = "skill-checker 0.1.0-beta.1"
+    test "$(skill-checker --version)" = "skill-checker 0.1.0-beta.2"
     skill-checker check --format github --config skill-checker.yaml skills/
 ```

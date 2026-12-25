@@ -2,6 +2,7 @@ package checker
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,16 +20,41 @@ type resource struct {
 	tokens int
 	links  []model.Link
 }
+type document struct {
+	path, base string
+	links      []model.Link
+	depth      int
+}
+
 type graph struct {
-	s            *scan
-	seen, active map[string]bool
-	m            *model.Metrics
+	s                  *scan
+	seen               map[string]bool
+	m                  *model.Metrics
+	queue              []document
+	deepCount, deepest int
+	example            string
+}
+
+// Breadth-first traversal makes the first visit the shortest path from
+// the current skill. A direct link takes precedence over any longer chain.
+func (g *graph) walk() {
+	for i := 0; i < len(g.queue); i++ {
+		d := g.queue[i]
+		g.follow(d.path, d.base, d.links, d.depth)
+	}
+	if g.deepCount > 0 {
+		g.s.emit(g.queue[0].path)("REF_DEPTH", 0, 0, fmt.Sprintf("%d resources beyond %d links. Shortest path to %s takes %d links.", g.deepCount, g.s.c.Max("REF_DEPTH", 3), filepath.ToSlash(g.example), g.deepest))
+	}
 }
 
 var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.\-]*:`)
 
-func (g graph) follow(from, base string, links []model.Link, depth int) {
+func (g *graph) follow(from, base string, links []model.Link, depth int) {
 	emit := g.s.emit(from)
+	_, recorded := g.s.edges[from]
+	if !recorded {
+		g.s.edges[from] = nil
+	}
 	for _, link := range links {
 		g.s.work++
 		if g.s.work > 2000000 {
@@ -58,16 +84,24 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 			emit("REF_ESCAPE", link.Line, 0, "")
 			continue
 		}
+		// A configured literal prefix may itself use placeholder syntax.
+		// Only the remaining suffix can be dynamic.
+		root := base
+		mapped := false
+		for _, k := range g.s.aliases {
+			if tail, ok := strings.CutPrefix(target, k); ok {
+				root, target, mapped = g.s.c.Aliases[k], tail, true
+				break
+			}
+		}
 		if strings.ContainsAny(target, "${}*?[]<>\x60") || strings.HasPrefix(target, "~") || strings.Contains(target, "…") || strings.HasSuffix(target, "_URL") {
 			emit("REF_DYNAMIC", link.Line, 0, "")
 			continue
 		}
-		p := filepath.Join(base, target)
-		if link.Script {
-			// Script declarations are relative to the owning skill, including in its reference documents.
+		if link.SkillRelative && !mapped {
 			for d := base; ; d = filepath.Dir(d) {
 				if _, err := g.s.tree.StatLocal(filepath.Join(d, "SKILL.md")); err == nil {
-					p = filepath.Join(d, target)
+					root = d
 					break
 				}
 				if d == "." {
@@ -75,12 +109,7 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 				}
 			}
 		}
-		for _, k := range g.s.aliases {
-			if tail, ok := strings.CutPrefix(target, k); ok {
-				p = filepath.Join(g.s.c.Aliases[k], tail)
-				break
-			}
-		}
+		p := filepath.Join(root, target)
 		if !config.Local(p) {
 			emit("REF_ESCAPE", link.Line, 0, "")
 			continue
@@ -93,6 +122,9 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 			if errors.Is(e, os.ErrNotExist) {
+				if link.Mention {
+					continue
+				}
 				emit("REF_MISSING", link.Line, 0, filepath.ToSlash(p))
 				continue
 			}
@@ -104,19 +136,22 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 		}
-		if g.active[p] {
-			emit("REF_CYCLE", link.Line, 0, filepath.ToSlash(p))
-			continue
-		}
 		if !g.s.c.FollowSkills && strings.EqualFold(filepath.Base(p), "SKILL.md") {
 			continue
+		}
+		if !recorded {
+			g.s.edges[from] = append(g.s.edges[from], edge{p, link.Line})
 		}
 		if g.seen[p] {
 			continue
 		}
 		g.seen[p] = true
 		if depth > g.s.c.Max("REF_DEPTH", 3) {
-			emit("REF_DEPTH", link.Line, 0, "")
+			g.deepCount++
+			if depth > g.deepest {
+				g.deepest = depth
+				g.example = p
+			}
 		}
 		if depth > g.s.c.Limits.Depth {
 			g.s.fail("Reference depth limit reached.")
@@ -135,7 +170,11 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 			cached.tokens = rules.Tokens(data)
-			rules.Signals(data, g.s.emit(p))
+			if ext == ".sh" {
+				rules.ShellSignals(data, g.s.emit(p))
+			} else {
+				rules.Signals(data, g.s.emit(p))
+			}
 			if ext == ".md" || ext == ".markdown" {
 				cached.links = parser.Markdown(data, 1, g.s.aliases, g.s.emit(p))
 			}
@@ -143,14 +182,12 @@ func (g graph) follow(from, base string, links []model.Link, depth int) {
 		}
 		g.m.Resources += cached.tokens
 		if len(cached.links) > 0 {
-			g.active[p] = true
-			g.follow(p, filepath.Dir(p), cached.links, depth+1)
-			delete(g.active, p)
+			g.queue = append(g.queue, document{p, filepath.Dir(p), cached.links, depth + 1})
 		}
 	}
 }
 
-func (g graph) manifest(dir string) {
+func (g *graph) manifest(dir string) {
 	p := filepath.Join(dir, "agents", "openai.yaml")
 	data, e := g.s.tree.Read(p)
 	if errors.Is(e, os.ErrNotExist) {
@@ -165,7 +202,7 @@ func (g graph) manifest(dir string) {
 	}
 	g.m.Resources += rules.Tokens(data)
 	rules.Signals(data, g.s.emit(p))
-	g.follow(p, dir, rules.Codex(data, g.s.emit(p)), 1)
+	g.queue = append(g.queue, document{p, dir, rules.Codex(data, g.s.emit(p)), 1})
 }
 
 func (g graph) orphans(dir string, depth int) {
@@ -193,7 +230,23 @@ func (g graph) orphans(dir string, depth int) {
 		} else if v.IsDir() {
 			g.orphans(p, depth+1)
 		} else if !g.seen[p] {
-			g.s.emit(p)("RESOURCE_ORPHAN", 0, 0, "")
+			g.s.orphanCandidates = append(g.s.orphanCandidates, p)
+		}
+	}
+}
+
+// Another skill in the same input can use the resource even when its
+// owner never references it. Wait until discovery has visited all skills.
+func (s *scan) reportOrphans() {
+	reached := map[string]bool{}
+	for _, links := range s.edges {
+		for _, e := range links {
+			reached[e.target] = true
+		}
+	}
+	for _, p := range s.orphanCandidates {
+		if !reached[p] {
+			s.emit(p)("RESOURCE_ORPHAN", 0, 0, "")
 		}
 	}
 }

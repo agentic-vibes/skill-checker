@@ -1,6 +1,6 @@
 package model
 
-const Version = "0.1.0-beta.1"
+const Version = "0.1.0-beta.2"
 
 type Rule struct {
 	ID         string `json:"id"`
@@ -47,7 +47,8 @@ type Report struct {
 }
 type Emit func(id string, line, col int, detail string)
 type Link struct {
-	Script bool
-	Target string
-	Line   int
+	Mention       bool // A prose example is evidence of use only when the file exists.
+	SkillRelative bool
+	Target        string
+	Line          int
 }

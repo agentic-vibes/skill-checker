@@ -1,4 +1,8 @@
-# Beta verification — 2026-12-25
+# Beta verification
+
+## Beta 2 pilot — 2026-12-25
+
+See [the full checkout comparison](pilot-results.md) for updated measurements and corrections. The remaining sections record the original beta 1 tests.
 
 ## Reproduction and scope
 
@@ -31,7 +35,7 @@ Run `python scripts/parity.py /path/to/skill-checker` in a development environme
 
 ## Nonblocking pilot
 
-Compared both tools on an archive of [AI Olympus 7c8b539](https://github.com/pekral/ai-olympus/tree/7c8b539299c7c22f502d125e244748090ddf9823). The working tree and Composer scripts were unchanged. Copy [pilot.yaml](pilot.yaml) to the root of the disposable snapshot as skill-checker.yaml. Run these commands there with both executables on PATH.
+Compared both tools on an archive of [AI Olympus 7c8b539](https://github.com/pekral/ai-olympus/tree/7c8b539299c7c22f502d125e244748090ddf9823). The working tree and Composer scripts were unchanged. Copy the [original pilot policy](https://github.com/agentic-vibes/skill-checker/blob/b1c99bfe4f81043d77510fd8e05583f12f0e13c7/docs/pilot.yaml) to the root of the disposable snapshot as skill-checker.yaml. Run these commands there with both executables on PATH.
 
 ```sh
 skill-check check skills --no-security-scan --format github
@@ -47,8 +51,8 @@ skill-checker check --config skill-checker.yaml --profile claude-code --format j
 
 All six prior signals were accounted for. The three unknown disable-model-invocation fields become errors under strict policy and portability information under Claude Code. The previous whitespace-based body warnings on code-review, interactive-testing and pr-summary also appear among eleven estimated token warnings. Eight extra estimates reflect the different measurement method.
 
-- code-review-github/SKILL.md line 16 mentions scripts/post-inline-review.sh. The snapshot contains no such file.
-- x-brand-writing/references/usage.md lines 97 and 131 reference the absent assets/social-preview.png.
+- code-review-github/SKILL.md line 16 mentions scripts/post-inline-review.sh. That skill-relative path is missing. The script exists under commands/_shared/code-review-github/.
+- x-brand-writing/references/usage.md lines 97 and 131 reference assets/social-preview.png. The file is tracked at this revision but excluded from git archive by .gitattributes. These two errors apply only to the exported package.
 - repository-maintenance/templates/maintenance-agent.md line 3 refers to maintenance.json. The consumer's scripts/package.py generates it alongside the installed guide. The pilot records one justified suppression.
 - The pilot resolves @rules/ and @skills/ from the config root. Linked skill entries are checked for existence and scanned independently. The graph still produces 1108 cycle warnings and 116 depth warnings. Many links occur in multiple instruction contexts. These counts do not represent unique defects. Additional warnings comprise 374 dynamic command signals, 20 risky command signals, four script hints and the eleven token estimates. The previous command disabled security scanning. Review command examples manually.
 - The 152 standard information items include 123 potential orphans and 29 dynamic references. Language imports, prose references and generated paths can explain some results. Keep this pilot nonblocking. Propose a separate errors-only CI step after reviewing genuine errors. Composer migration and auto-fix remain separate work.
