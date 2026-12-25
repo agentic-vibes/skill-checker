@@ -27,10 +27,11 @@ custom-rules:
     severity: warning
     message: Include the workflow heading.
 suppress:
-  - id: SEC_SECRET_PATTERN
-    path: skills/demo/SKILL.md
-    line: 12
-    reason: Known dummy credential in the public example.
+  - id: REF_MISSING
+    path: skills/repository-maintenance/templates/maintenance-agent.md
+    line: 3
+    fingerprint: 677addfacd657f16b37ebb8fc78c33ac422ad2914322947983bb9cfc65688904
+    reason: scripts/package.py generates maintenance.json beside the guide.
 ```
 
 Only version 1 is supported. All other top-level keys are optional. CLI profile and threshold override YAML, then built-in defaults apply. Configuration errors exit 2. Unknown keys and rule IDs, colliding IDs, invalid levels and downgrading spec rules are errors.
@@ -41,7 +42,13 @@ Only version 1 is supported. All other top-level keys are optional. CLI profile 
 - `exclude` replaces discovery and orphan-walk defaults. Use up to 128 doublestar globs of at most 512 bytes, without brace expansion. Explicit links are still checked. Hidden skill roots remain discoverable.
 - `rules` accepts a severity and/or a positive integer max. Only the three maxima shown above exist. Body warnings start at the configured value. Reference chains warn beyond their configured depth. Estimated tokens are advisory by default.
 - Up to 128 custom rules use unique IDs matching `^[A-Z][A-Z0-9_]{2,63}$` outside the SPEC_ namespace and all built-in IDs. All six fields shown are required. The target is body. Match is required or forbidden. Patterns are nonempty, case-sensitive substrings after CRLF normalization. No templates, commands or executable callbacks.
-- Suppressions match ID, exact report path and line (0 for an unlocated finding). A nonblank reason is mandatory. Matching findings stay visible in JSON with `suppressionReason` and in the suppressed count. Review exceptions when source lines move. Suppressions never clear an incomplete result.
+- Suppressions require an ID, exact report path, line (0 for an unlocated finding), unique fingerprint and nonblank reason. Matching findings stay visible in JSON with `suppressionReason` and in the suppressed count. Suppressions never clear an incomplete result.
+
+## Migrating exceptions from beta 2
+
+Remove the `suppress` block from a working copy of the policy in the same directory. Run the same check with `--format json`. Review the target of each exception, then copy its `fingerprint` from `findings` into the corresponding entry. The example uses the pilot's generated file. Missing, malformed or duplicate fingerprints produce exit 2.
+
+A fingerprint is a lowercase SHA-256 digest of the rule, report location, diagnostic detail, reference identity and source digest when available. It distinguishes different targets on one line. An edit anywhere in a scanned source file can invalidate its exceptions, even if the line number stays the same. CRLF and LF are equivalent. A well-formed stale fingerprint leaves the finding active.
 
 ## Resource and trust boundaries
 

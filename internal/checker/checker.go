@@ -2,6 +2,7 @@ package checker
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -17,6 +18,9 @@ import (
 )
 
 type scan struct {
+	depths           map[string][]depthSample
+	imported         map[string]bool
+	sources          map[string][32]byte
 	orphanCandidates []string
 	edges            map[string][]edge
 	emitted          map[model.Finding]bool
@@ -50,7 +54,7 @@ func Check(c config.Config, file string, paths []string, single bool) model.Repo
 		s.fail("No skills found. Expected SKILL.md.")
 	}
 	slices.SortFunc(s.r.Findings, func(a, b model.Finding) int {
-		return cmp.Or(strings.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column), strings.Compare(a.ID, b.ID), strings.Compare(a.Message, b.Message))
+		return cmp.Or(strings.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column), strings.Compare(a.ID, b.ID), strings.Compare(a.Message, b.Message), strings.Compare(a.Fingerprint, b.Fingerprint))
 	})
 
 	for _, f := range s.r.Findings {
@@ -79,7 +83,15 @@ func (s *scan) fail(msg string) {
 
 func (s *scan) path(p string) string { return filepath.ToSlash(filepath.Join(s.prefix, p)) }
 
+func sourceHash(data string) [32]byte {
+	return sha256.Sum256([]byte(strings.ReplaceAll(data, "\r\n", "\n")))
+}
+
 func (s *scan) emit(p string) model.Emit {
+	return s.emitTarget(p, "")
+}
+
+func (s *scan) emitTarget(p, target string) model.Emit {
 	return func(id string, line, col int, detail string) {
 		if len(s.r.Findings) >= 100000 {
 			s.fail("Finding limit exceeded.")
@@ -93,8 +105,11 @@ func (s *scan) emit(p string) model.Emit {
 		if id == "REF_DYNAMIC" || id == "REF_ESCAPE" {
 			f.Status = "not_checked"
 		}
+		// Include the resolved diagnostic and source revision without printing source text.
+		key := fmt.Sprintf("v1 %q %q %d %d %q %q %x", id, f.Path, line, col, detail, target, s.sources[p])
+		f.Fingerprint = fmt.Sprintf("%x", sha256.Sum256([]byte(key)))
 		for _, x := range s.c.Suppress {
-			if x.ID == id && x.Path == f.Path && x.Line == line {
+			if x.ID == id && x.Path == f.Path && x.Line == line && x.Fingerprint == f.Fingerprint {
 				f.Reason = x.Reason
 				break
 			}
@@ -148,6 +163,9 @@ func (s *scan) input(file, p string, single bool) {
 	}
 	defer t.Close()
 	s.tree = discovery.Tree{Root: t, Config: s.c, Budget: &s.budget}
+	s.sources = map[string][32]byte{}
+	s.depths = map[string][]depthSample{}
+	s.imported = map[string]bool{}
 	s.cache = map[string]resource{}
 	s.edges = map[string][]edge{}
 	s.orphanCandidates = nil
@@ -175,6 +193,7 @@ func (s *scan) input(file, p string, single bool) {
 	if e = s.tree.Discover(rel, 0, single, s.skill, s.unsafe); e != nil {
 		s.fail("Directory unreadable or discovery limit exceeded.")
 	}
+	s.reportDepths()
 	s.reportCycles()
 	s.reportOrphans()
 	if count == s.r.Summary.Skills {
@@ -197,6 +216,7 @@ func (s *scan) skill(p string) {
 		s.fail("Missing or unreadable SKILL.md, invalid UTF-8 or scan limit exceeded.")
 		return
 	}
+	s.sources[p] = sourceHash(data)
 	s.r.Summary.Skills++
 	dir := filepath.Dir(p)
 	d := parser.Parse(data)
@@ -218,7 +238,7 @@ func (s *scan) skill(p string) {
 		emit("CATALOG_DUPLICATE_DESCRIPTION", 0, 0, "")
 	}
 	s.descriptions[desc] = true
-	rules.Signals(data, emit)
+	rules.MarkdownSignals(data, emit)
 	for _, r := range s.c.Custom {
 		if strings.Contains(d.Body, r.Pattern) != (r.Match == "required") {
 			emit(r.ID, 0, 0, "")

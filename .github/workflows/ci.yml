@@ -49,7 +49,7 @@ jobs:
         env:
           BASH_ENV: ${{ steps.fixture.outputs.shell_env }}
         with:
-          version: v0.1.0-beta.2
+          version: v0.1.0-beta.3
           path: testdata/good
   archives:
     if: github.event_name == 'workflow_dispatch'

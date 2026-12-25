@@ -7,7 +7,7 @@ Skill Checker is a read-only CLI for developers who maintain Agent Skills. It ch
 
 ## Requirements
 
-Building **v0.1.0-beta.2** from source requires Go 1.27.5. The compiled binary runs without Go or any other language runtime.
+Building **v0.1.0-beta.3** from source requires Go 1.27.5. The compiled binary runs without Go or any other language runtime.
 
 ## Installation
 
@@ -19,6 +19,8 @@ go build -o skill-checker ./cmd/skill-checker
 ```
 
 ## Configuration
+
+**Upgrading from beta 2?** Existing suppressions require a [finding fingerprint](docs/configuration.md#migrating-exceptions-from-beta-2).
 
 No configuration file is required. The default `standard` profile checks the six portable frontmatter fields and reports findings as text. Use `--config` to load a local YAML policy for shared resources, custom rules or exceptions.
 

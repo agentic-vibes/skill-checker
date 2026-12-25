@@ -16,7 +16,7 @@ type Signal struct {
 }
 
 var signals = []Signal{
-	{"SEC_RISKY_COMMAND", regexp.MustCompile(`\b(rm\s+-[rfRF]*[rR][rfRF]*\s|(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b|git reset --hard)`)},
+	{"SEC_RISKY_COMMAND", regexp.MustCompile(`\b(rm\s+(?:(?:-f|--force)\s+)*(?:-[rfRF]*[rR][rfRF]*|--recursive)\s|(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b|git reset --hard)`)},
 	{"SEC_PRIVILEGE", regexp.MustCompile(`\b(?:sudo|doas)\s+`)},
 	{"QUALITY_SCRIPT_PIN", regexp.MustCompile(`\b(?:npm (?:i|install)(?: -g| --global)?|pip3? install|uvx)\s+((?:@[\w.-]+/)?\w[\w.-]*)(?:@latest)?(?:\s|$)|\bnpx\s+(?:@[\w.-]+/)?[\w.-]+@latest\b|\b(?:read -p|npm init$|git add -p)`)},
 }
@@ -78,15 +78,37 @@ func dynamicCommand(line string, continued bool) int {
 	return -1
 }
 
+var tempAssignment = regexp.MustCompile(`^([a-zA-Z_]\w*)=(?:"\$\(mktemp -d\)"|\$\(mktemp -d\))$`)
+var prohibition = regexp.MustCompile("(?i)^(?:[-*] )?(?:never|do not) (?:run|use) \x60[^\x60]+\x60[.!]?$")
+
+// Only recognize an isolated trap immediately after the matching creation.
+// A second operand, intervening command or reassignment keeps the warning.
+func cleanup(line, name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, prefix := range []string{"rm -rf ", "rm -rf -- "} {
+		if line == "trap \""+prefix+"'$"+name+"'\" EXIT" || line == "trap '"+prefix+"\"$"+name+"\"' EXIT" {
+			return true
+		}
+	}
+	return false
+}
+
 func Signals(s string, emit model.Emit) {
-	scanSignals(s, false, emit)
+	scanSignals(s, false, false, emit)
+}
+
+func MarkdownSignals(s string, emit model.Emit) {
+	scanSignals(s, false, true, emit)
 }
 
 func ShellSignals(s string, emit model.Emit) {
-	scanSignals(s, true, emit)
+	scanSignals(s, true, false, emit)
 }
 
-func scanSignals(s string, shell bool, emit model.Emit) {
+func scanSignals(s string, shell, markdown bool, emit model.Emit) {
+	var temp string
 	num := 0
 	continued := false
 	credentials := Signal{"SEC_SECRET_PATTERN", Secret}
@@ -96,12 +118,33 @@ func scanSignals(s string, shell bool, emit model.Emit) {
 		if shell && strings.HasPrefix(strings.TrimSpace(line), "#") {
 			continue
 		}
+		trim := strings.TrimSpace(line)
+		isCleanup := shell && !continued && cleanup(trim, temp)
+		if shell && trim != "" {
+			temp = ""
+			if m := tempAssignment.FindStringSubmatch(trim); m != nil && !continued {
+				temp = m[1]
+			}
+		}
+		advisory := markdown && prohibition.MatchString(trim)
+		report := emit
+		if advisory || isCleanup {
+			report = func(id string, line, col int, detail string) {
+				if isCleanup && id == "SEC_RISKY_COMMAND" {
+					id = "SEC_TEMP_CLEANUP"
+				}
+				if advisory && (id == "SEC_RISKY_COMMAND" || id == "SEC_DYNAMIC_COMMAND") {
+					id = "SEC_COMMAND_EXAMPLE"
+				}
+				emit(id, line, col, detail)
+			}
+		}
 		if i := dynamicCommand(line, continued); i >= 0 {
-			emit("SEC_DYNAMIC_COMMAND", num, utf8.RuneCountInString(line[:i])+1, "")
+			report("SEC_DYNAMIC_COMMAND", num, utf8.RuneCountInString(line[:i])+1, "")
 		}
 		continued = strings.HasSuffix(strings.TrimSuffix(line, "\r"), "\\")
 		for _, r := range signals {
-			r.Check(line, num, emit)
+			r.Check(line, num, report)
 		}
 	}
 }

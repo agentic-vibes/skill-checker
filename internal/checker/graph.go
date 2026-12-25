@@ -3,10 +3,12 @@ package checker
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/agentic-vibes/skill-checker/internal/config"
@@ -43,19 +45,41 @@ func (g *graph) walk() {
 		g.follow(d.path, d.base, d.links, d.depth)
 	}
 	if g.deepCount > 0 {
-		g.s.emit(g.queue[0].path)("REF_DEPTH", 0, 0, fmt.Sprintf("%d resources beyond %d links. Shortest path to %s takes %d links.", g.deepCount, g.s.c.Max("REF_DEPTH", 3), filepath.ToSlash(g.example), g.deepest))
+		g.m.DeepResources, g.m.Deepest, g.m.Example = g.deepCount, g.deepest, g.s.path(g.example)
+		g.s.depths[g.example] = append(g.s.depths[g.example], depthSample{g.queue[0].path, g.deepCount, g.deepest})
+	}
+}
+
+type depthSample struct {
+	skill        string
+	count, depth int
+}
+
+func (s *scan) reportDepths() {
+	for _, p := range slices.Sorted(maps.Keys(s.depths)) {
+		group := s.depths[p]
+		first := group[0]
+		if len(group) == 1 {
+			s.emit(first.skill)("REF_DEPTH", 0, 0, fmt.Sprintf("%d resources beyond %d links. Shortest path to %s takes %d links.", first.count, s.c.Max("REF_DEPTH", 3), filepath.ToSlash(p), first.depth))
+			continue
+		}
+		longest := first.depth
+		for _, sample := range group[1:] {
+			longest = max(longest, sample.depth)
+		}
+		s.emitTarget(p, fmt.Sprintf("%#v", group))("REF_DEPTH", 0, 0, fmt.Sprintf("Shared Markdown example for %d skills beyond %d links. Up to %d links on the shortest route. First skill: %s.", len(group), s.c.Max("REF_DEPTH", 3), longest, filepath.ToSlash(first.skill)))
 	}
 }
 
 var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.\-]*:`)
 
 func (g *graph) follow(from, base string, links []model.Link, depth int) {
-	emit := g.s.emit(from)
 	_, recorded := g.s.edges[from]
 	if !recorded {
 		g.s.edges[from] = nil
 	}
 	for _, link := range links {
+		emit := g.s.emitTarget(from, link.Target)
 		g.s.work++
 		if g.s.work > 2000000 {
 			g.s.fail("Link limit exceeded.")
@@ -89,6 +113,9 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 		root := base
 		mapped := false
 		for _, k := range g.s.aliases {
+			if link.Import {
+				break
+			}
 			if tail, ok := strings.CutPrefix(target, k); ok {
 				root, target, mapped = g.s.c.Aliases[k], tail, true
 				break
@@ -122,6 +149,10 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 			if errors.Is(e, os.ErrNotExist) {
+				if raw == "URL" && !mapped && !link.SkillRelative && filepath.Base(from) != "openai.yaml" {
+					emit("REF_DYNAMIC", link.Line, 0, "")
+					continue
+				}
 				if link.Mention {
 					continue
 				}
@@ -139,14 +170,17 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 		if !g.s.c.FollowSkills && strings.EqualFold(filepath.Base(p), "SKILL.md") {
 			continue
 		}
-		if !recorded {
+		if link.Import {
+			g.s.imported[p] = true
+		} else if !recorded {
 			g.s.edges[from] = append(g.s.edges[from], edge{p, link.Line})
 		}
 		if g.seen[p] {
 			continue
 		}
 		g.seen[p] = true
-		if depth > g.s.c.Max("REF_DEPTH", 3) {
+		ext := strings.ToLower(filepath.Ext(p))
+		if (ext == ".md" || ext == ".markdown") && depth > g.s.c.Max("REF_DEPTH", 3) {
 			g.deepCount++
 			if depth > g.deepest {
 				g.deepest = depth
@@ -157,9 +191,8 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			g.s.fail("Reference depth limit reached.")
 			continue
 		}
-		ext := strings.ToLower(filepath.Ext(p))
 		switch ext {
-		case ".md", ".markdown", ".txt", ".py", ".js", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php":
+		case ".md", ".markdown", ".txt", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php":
 		default:
 			continue
 		}
@@ -169,14 +202,19 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 				g.s.fail("Cannot read reference or scan limit reached.")
 				continue
 			}
+			g.s.sources[p] = sourceHash(data)
 			cached.tokens = rules.Tokens(data)
-			if ext == ".sh" {
-				rules.ShellSignals(data, g.s.emit(p))
-			} else {
-				rules.Signals(data, g.s.emit(p))
-			}
-			if ext == ".md" || ext == ".markdown" {
-				cached.links = parser.Markdown(data, 1, g.s.aliases, g.s.emit(p))
+			report := g.s.emit(p)
+			switch ext {
+			case ".md", ".markdown":
+				rules.MarkdownSignals(data, report)
+				cached.links = parser.Markdown(data, 1, g.s.aliases, report)
+			case ".sh":
+				rules.ShellSignals(data, report)
+				cached.links = parser.Imports(data, ext)
+			default:
+				rules.Signals(data, report)
+				cached.links = parser.Imports(data, ext)
 			}
 			g.s.cache[p] = cached
 		}
@@ -200,6 +238,7 @@ func (g *graph) manifest(dir string) {
 		g.s.fail("Cannot read Codex manifest.")
 		return
 	}
+	g.s.sources[p] = sourceHash(data)
 	g.m.Resources += rules.Tokens(data)
 	rules.Signals(data, g.s.emit(p))
 	g.queue = append(g.queue, document{p, dir, rules.Codex(data, g.s.emit(p)), 1})
@@ -245,7 +284,7 @@ func (s *scan) reportOrphans() {
 		}
 	}
 	for _, p := range s.orphanCandidates {
-		if !reached[p] {
+		if !reached[p] && !s.imported[p] {
 			s.emit(p)("RESOURCE_ORPHAN", 0, 0, "")
 		}
 	}

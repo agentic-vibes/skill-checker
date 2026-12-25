@@ -49,7 +49,9 @@ func Write(w io.Writer, r model.Report, format string, verbose bool) error {
 			}
 			key = fmt.Sprintf("%s (%d)", Clean(p), i)
 		}
-		safe[key] = r.Skills[p]
+		m := r.Skills[p]
+		m.Example = Clean(m.Example)
+		safe[key] = m
 	}
 	r.Skills = safe
 	if format == "json" {

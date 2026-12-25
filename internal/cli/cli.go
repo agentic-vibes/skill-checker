@@ -81,6 +81,9 @@ func Run(args []string, out, errOut io.Writer) (code int) {
 	}
 	c, e := config.Load(*file, *profile, threshold)
 	if e != nil {
+		if e == config.ErrFingerprint {
+			return fail(e.Error())
+		}
 		return fail("Invalid configuration, profile or threshold.")
 	}
 	if cmd != "check" {

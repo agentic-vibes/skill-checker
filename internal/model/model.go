@@ -1,6 +1,6 @@
 package model
 
-const Version = "0.1.0-beta.2"
+const Version = "0.1.0-beta.3"
 
 type Rule struct {
 	ID         string `json:"id"`
@@ -12,11 +12,12 @@ type Rule struct {
 }
 type Finding struct {
 	Rule
-	Path   string `json:"path"`
-	Line   int    `json:"line,omitempty"`
-	Column int    `json:"column,omitempty"`
-	Status string `json:"status"`
-	Reason string `json:"suppressionReason,omitempty"`
+	Path        string `json:"path"`
+	Line        int    `json:"line,omitempty"`
+	Column      int    `json:"column,omitempty"`
+	Status      string `json:"status"`
+	Fingerprint string `json:"fingerprint"`
+	Reason      string `json:"suppressionReason,omitempty"`
 }
 type Summary struct {
 	Skills     int `json:"skills"`
@@ -26,13 +27,16 @@ type Summary struct {
 	Suppressed int `json:"suppressed"`
 }
 type Metrics struct {
-	Method    string `json:"method"`
-	Metadata  int    `json:"metadataTokens"`
-	Body      int    `json:"bodyTokens"`
-	Resources int    `json:"resourceTokens"`
-	Total     int    `json:"totalTokens"`
-	Lines     int    `json:"bodyLines"`
-	Remote    int    `json:"remoteLinks"`
+	DeepResources int    `json:"deepResources,omitempty"`
+	Deepest       int    `json:"deepestDepth,omitempty"`
+	Example       string `json:"deepestExample,omitempty"`
+	Method        string `json:"method"`
+	Metadata      int    `json:"metadataTokens"`
+	Body          int    `json:"bodyTokens"`
+	Resources     int    `json:"resourceTokens"`
+	Total         int    `json:"totalTokens"`
+	Lines         int    `json:"bodyLines"`
+	Remote        int    `json:"remoteLinks"`
 }
 type Report struct {
 	SchemaVersion int                `json:"schemaVersion"`
@@ -47,6 +51,7 @@ type Report struct {
 }
 type Emit func(id string, line, col int, detail string)
 type Link struct {
+	Import        bool
 	Mention       bool // A prose example is evidence of use only when the file exists.
 	SkillRelative bool
 	Target        string

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -22,11 +23,16 @@ type Custom struct {
 	ID                                        string `yaml:"id"`
 	Target, Match, Pattern, Severity, Message string
 }
+
+var ErrFingerprint = errors.New("each suppression requires a unique fingerprint. Remove suppress and run check --format json to obtain it")
+var fingerprint = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 type Exception struct {
-	ID     string `yaml:"id"`
-	Path   string
-	Line   int
-	Reason string
+	Fingerprint string
+	ID          string `yaml:"id"`
+	Path        string
+	Line        int
+	Reason      string
 }
 type Limits struct{ Depth, Files, Bytes int }
 type Config struct {
@@ -127,7 +133,12 @@ func Load(file, profile, fail string) (Config, error) {
 			return c, bad
 		}
 	}
+	seen := map[string]bool{}
 	for _, s := range c.Suppress {
+		if !fingerprint.MatchString(s.Fingerprint) || seen[s.Fingerprint] {
+			return c, ErrFingerprint
+		}
+		seen[s.Fingerprint] = true
 		if c.Registry[s.ID].ID == "" || !Local(s.Path) || s.Line < 0 || strings.TrimSpace(s.Reason) == "" {
 			return c, bad
 		}

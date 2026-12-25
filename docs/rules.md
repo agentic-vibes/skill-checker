@@ -20,15 +20,17 @@ The checker requires canonical casing and preserves YAML types. skills-ref also 
 
 ## Catalog and references
 
-CATALOG_DUPLICATE_NAME is an error within one input. CATALOG_SHADOW warns on overlap between inputs. CATALOG_DUPLICATE_DESCRIPTION compares case-folded whitespace-normalized text. Discovery is sorted. Diagnostics are sorted by relative path, line, column, ID and message.
+CATALOG_DUPLICATE_NAME is an error within one input. CATALOG_SHADOW warns on overlap between inputs. CATALOG_DUPLICATE_DESCRIPTION compares case-folded whitespace-normalized text. Discovery is sorted. Diagnostics are sorted by relative path, line, column, ID, message and fingerprint.
 
-REF_MISSING and REF_ESCAPE are errors. REF_DYNAMIC marks unresolved variables, globs and placeholders as not_checked. HTTP(S) links are counted without fetching. CommonMark links and images include reference-style destinations, percent encoding and angle-bracket paths with spaces. Backslashes are interpreted as separators. Bare script calls and aliases are conservative lexical heuristics. The checker cannot infer working directories, symbolic imports or generated files.
+REF_MISSING and REF_ESCAPE are errors. REF_DYNAMIC marks unresolved variables, globs and placeholders as not_checked. A missing literal Markdown destination `URL` is treated as a placeholder. HTTP(S) links are counted without fetching. CommonMark links and images include reference-style destinations, percent encoding and angle-bracket paths with spaces. Backslashes are interpreted as separators. Bare script calls and aliases are conservative lexical heuristics. The checker cannot infer working directories, symbolic imports or generated files.
 
 REF_CYCLE reports one example edge per strongly connected group of documents, including a single file that links to itself. It gives the size of the group. A group can contain several distinct cycles. When follow-skills is false, links to SKILL.md are checked for existence and excluded from cycle detection.
 
-REF_DEPTH uses breadth-first traversal from each skill. One finding per affected skill gives the number of resources whose shortest path exceeds the advisory threshold and an example at the greatest distance. The hard depth limit also uses shortest paths. Changing the order of links cannot turn a direct reference into a depth violation.
+REF_DEPTH counts Markdown documents beyond the advisory threshold using shortest paths from each skill. When multiple skills select the same deepest example, the checker emits one warning at that document per input. JSON retains `deepResources`, `deepestDepth` and `deepestExample` in each affected skill's `skillMetrics`. The hard traversal depth limit still applies to every file, including imported code.
 
-RESOURCE_ORPHAN is informational. A file under scripts, references or assets counts as reachable if any skill in the same input references it directly or through linked Markdown. Plain mentions of existing paths under those directories also count. Missing prose examples alone do not trigger REF_MISSING. Explicit Markdown destinations and script invocations still do. Check language imports and runtime paths before deciding that a resource is unused.
+RESOURCE_ORPHAN is informational. A file under scripts, references or assets counts as reachable if any skill in the same input references it directly or through linked Markdown or recognized script imports. Plain mentions of existing paths under those directories also count. Missing prose examples alone do not trigger REF_MISSING. Explicit Markdown destinations and script invocations still do. Check language imports and runtime paths before deciding that a resource is unused.
+
+Script scanning follows a limited set of literal local paths. Examples include sibling Python modules, PHP includes based on `__DIR__`, JavaScript and TypeScript relative imports with explicit extensions, and shell sources based on `BASH_SOURCE[0]` or a recognized script directory assignment. Existing matches contribute to resource costs and security checks. Imports stay relative to the importing file and bypass Markdown aliases. Module cycles do not generate REF_CYCLE. Missing import hints alone never trigger REF_MISSING. The checker does not run code or resolve package installations. Multiline imports, computed paths and ambiguous module names can lead to missed or mistaken matches.
 
 ## Advisory checks
 
@@ -37,6 +39,8 @@ RESOURCE_ORPHAN is informational. A file under scripts, references or assets cou
 Token counts are **estimated** as the ceiling of Unicode code points divided by four for each measured segment. Frontmatter includes delimiters, the body starts on the next line, and both use normalized LF. Each skill counts a reachable text file once. Catalog totals sum per-skill costs, including shared resources for each consumer. These values depend on language and formatting. No tokenizer or model is downloaded. Discovery cost is reported without a mandatory budget.
 
 SEC_SECRET_PATTERN masks selected GitHub, AWS, Slack, sk- and private-key markers. SEC_DYNAMIC_COMMAND flags eval, host injection and selected substitutions in command position or interpreter arguments. Assignments, comparisons, line continuations and arithmetic are common sources of false positives. These heuristics do not parse shell grammar. Full-line shell comments are checked for secret shapes only. SEC_RISKY_COMMAND and SEC_PRIVILEGE flag selected destructive commands, download pipelines and elevation. All default to warnings. These are review signals. Text examples can trigger them.
+
+Two narrower signals default to info. SEC_TEMP_CLEANUP recognizes a quoted, single-target EXIT trap immediately after a matching `mktemp -d` assignment in shell scripts, allowing blank lines and comments. SEC_COMMAND_EXAMPLE recognizes isolated English Markdown prohibitions such as “Never run `git reset --hard`.” These patterns describe context and cannot establish runtime safety. Set either rule to warning or error to include it in a stricter gate. Split recursive removal flags and `--recursive` are also recognized.
 
 ## Host subsets
 

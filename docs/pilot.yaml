@@ -15,4 +15,5 @@ suppress:
   - id: REF_MISSING
     path: skills/repository-maintenance/templates/maintenance-agent.md
     line: 3
+    fingerprint: 677addfacd657f16b37ebb8fc78c33ac422ad2914322947983bb9cfc65688904
     reason: scripts/package.py generates maintenance.json beside the guide.

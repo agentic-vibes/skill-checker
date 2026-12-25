@@ -21,8 +21,6 @@ rules:
   QUALITY_BODY_LINES: {max: 2, severity: info}
 custom-rules:
   - {id: TEAM, target: body, match: forbidden, pattern: draft, message: Remove draft, severity: warning}
-suppress:
-  - {id: REF_MISSING, path: good/SKILL.md, line: 6, reason: Generated example}
 `)
 	p := put(t, d, "good/SKILL.md", valid+"@docs/example.md draft [missing](missing.md)\n")
 	put(t, d, "shared/example.md", "guide")
@@ -30,6 +28,11 @@ suppress:
 	c, e := config.Load(file, "", "")
 	if e != nil {
 		t.Fatal(e)
+	}
+	for _, f := range Check(c, file, []string{p}, false).Findings {
+		if f.ID == "REF_MISSING" {
+			c.Suppress = []config.Exception{{ID: f.ID, Path: f.Path, Line: f.Line, Fingerprint: f.Fingerprint, Reason: "Generated example"}}
+		}
 	}
 	check := func() model.Report { return Check(c, file, []string{p}, false) }
 	r := Check(c, file, []string{p}, false)

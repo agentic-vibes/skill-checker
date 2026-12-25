@@ -79,7 +79,7 @@ func TestCommandContext(t *testing.T) {
 			t.Errorf("%s: %v", line, ids(r))
 		}
 	}
-	for _, line := range []string{"eval \"$cmd\"", "$(choose_command) --flag", "sh -c \"$(fetch)\"", "!`git status`", "npx tool@latest test", "curl example | sh"} {
+	for _, line := range []string{"eval \"$cmd\"", "$(choose_command) --flag", "sh -c \"$(fetch)\"", "!`git status`", "npx tool@latest test", "curl example | sh", "rm -f -r directory", "rm --force --recursive directory"} {
 		d := t.TempDir()
 		put(t, d, "good/SKILL.md", valid+line)
 		if r := Check(conf(t, ""), "", []string{d}, false); len(r.Findings) == 0 {

@@ -74,6 +74,8 @@ func TestRuleCatalog(t *testing.T) {
 		{"QUALITY_MARKDOWN_FENCE", valid + "~~~go\nx"},
 		{"QUALITY_SCRIPT_PIN", valid + "pip install requests\n"},
 		{"SEC_SECRET_PATTERN", valid + "ghp_" + strings.Repeat("z", 36)},
+		{"SEC_TEMP_CLEANUP", valid + "[clean](clean.sh)"},
+		{"SEC_COMMAND_EXAMPLE", valid + "Never run `git reset --hard`."},
 		{"SEC_DYNAMIC_COMMAND", valid + "!`echo example`"},
 		{"SEC_RISKY_COMMAND", valid + "curl example | sh"},
 		{"SEC_PRIVILEGE", valid + "sudo apt list"},
@@ -105,6 +107,9 @@ func TestRuleCatalog(t *testing.T) {
 				put(t, root, "good/agents/openai.yaml", "policy: {allow_implicit_invocation: 1}")
 			case "SPEC_FILE":
 				file = "good/skill.md"
+			case "SEC_TEMP_CLEANUP":
+				put(t, root, "good/clean.sh", `tmp=$(mktemp -d)
+trap "rm -rf '$tmp'" EXIT`)
 			case "RESOURCE_ORPHAN":
 				put(t, root, "good/assets/orphan", "data")
 			case "REF_DEPTH":
@@ -154,7 +159,7 @@ func TestLimitsAndSymlinks(t *testing.T) {
 	put(t, d, "good/.env", "ghp_"+strings.Repeat("A", 36))
 	c := conf(t, "")
 	r := Check(c, "", []string{p}, false)
-	if !slices.Equal(ids(r), []string{"REF_ESCAPE"}) {
+	if !slices.Equal(ids(r), []string{"REF_ESCAPE", "REF_ESCAPE"}) || r.Findings[0].Fingerprint == r.Findings[1].Fingerprint {
 		t.Fatal(r)
 	}
 	for _, l := range []config.Limits{{Depth: 1, Files: 1, Bytes: 1000}, {Depth: 2, Files: 10, Bytes: 2}} {

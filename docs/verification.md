@@ -1,5 +1,9 @@
 # Beta verification
 
+## Beta 3 CLI comparison
+
+See [seven pinned catalogs](beta3-results.md) for before-and-after results, offline checks and known limitations.
+
 ## Beta 2 pilot — 2026-12-25
 
 See [the full checkout comparison](pilot-results.md) for updated measurements and corrections. The remaining sections record the original beta 1 tests.

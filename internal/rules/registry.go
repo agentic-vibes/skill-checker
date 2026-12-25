@@ -64,6 +64,8 @@ func New(profile string) Registry {
 		}
 		add("QUALITY_"+key, "quality", "warning", src, pair[0], pair[1])
 	}
+	add("SEC_TEMP_CLEANUP", "security", "info", trust, "Temporary directory cleanup trap.", "Verify the target at trap execution.")
+	add("SEC_COMMAND_EXAMPLE", "security", "info", trust, "Command in a written prohibition.", "Keep the example separate from executable steps.")
 	for k, msg := range map[string]string{"SECRET_PATTERN": "Potential credential [REDACTED].", "DYNAMIC_COMMAND": "Dynamic command expression.", "RISKY_COMMAND": "Potentially destructive command or remote execution.", "PRIVILEGE": "Elevated privileges requested."} {
 		tip := "Review intent and restrict execution privileges."
 		if k == "SECRET_PATTERN" {

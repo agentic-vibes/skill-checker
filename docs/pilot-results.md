@@ -1,6 +1,6 @@
 # CLI comparison on AI Olympus
 
-Checked all 83 skills in a disposable full checkout of [AI Olympus f1313267](https://github.com/pekral/ai-olympus/tree/f131326744492e498bb5dd303cc26987d8b4451f). The source repository and its build remain unchanged. The two beta versions ran with the [original policy](https://github.com/agentic-vibes/skill-checker/blob/b1c99bfe4f81043d77510fd8e05583f12f0e13c7/docs/pilot.yaml) first. The [expanded policy](pilot.yaml) also resolves `skills/`, `<skills>/` and `<commands>/`. This expands the set of checked files, including shared shell scripts.
+Checked all 83 skills in a disposable full checkout of [AI Olympus f1313267](https://github.com/pekral/ai-olympus/tree/f131326744492e498bb5dd303cc26987d8b4451f). The source repository and its build remain unchanged. The two beta versions ran with the [original policy](https://github.com/agentic-vibes/skill-checker/blob/b1c99bfe4f81043d77510fd8e05583f12f0e13c7/docs/pilot.yaml) first. The [expanded policy](https://github.com/agentic-vibes/skill-checker/blob/4df48ef32852de62d493a3f9378bd944e58ea663/docs/pilot.yaml) also resolves `skills/`, `<skills>/` and `<commands>/`. This expands the set of checked files, including shared shell scripts.
 
 | CLI and policy | Exit | Errors | Warnings | Info | Suppressed |
 | --- | ---: | ---: | ---: | ---: | ---: |
