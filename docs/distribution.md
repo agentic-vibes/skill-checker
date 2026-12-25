@@ -45,6 +45,8 @@ To upgrade an existing installation, use `brew update` followed by `brew upgrade
 
 ## GitHub Actions
 
+Changes to the formula or bucket manifest trigger the corresponding [Homebrew](../.github/workflows/homebrew.yml) or [Scoop](../.github/workflows/scoop.yml) installation tests on pull requests and pushes to main. Each workflow also runs when its own YAML changes and supports manual runs. The tests use the checked-out manifest and download the archive it specifies. Homebrew runs on Linux AMD64. Scoop runs on Windows AMD64 and ARM64. Each installation must report the expected version and successfully check testdata/good.
+
 The [release installation workflow](../.github/workflows/release-install.yml) runs on publication of stable releases and pre-releases. Attach all archives and SHA256SUMS to the draft before publishing. Four native Linux and Windows runners cover AMD64 and ARM64. Each downloads the published assets, verifies the archive, installs the CLI and checks its path, version and sample skill. To repeat the checks, run the workflow manually with a published tag such as `v0.1.0-beta.4`.
 
 Pin the action to the reviewed release commit from the canonical repository. The action commit pins the installer code. The required version pins the archive. No floating latest version is accepted. See [GitHub guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions).

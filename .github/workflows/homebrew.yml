@@ -1,0 +1,41 @@
+name: Homebrew installation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Formula/skill-checker.rb'
+      - '.github/workflows/homebrew.yml'
+  pull_request:
+    paths:
+      - 'Formula/skill-checker.rb'
+      - '.github/workflows/homebrew.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install and test the checked-out formula
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          tap=agentic-vibes/skill-checker
+          formula="$tap/skill-checker"
+          brew tap "$tap" "$GITHUB_WORKSPACE"
+          cmp Formula/skill-checker.rb "$(brew --repository "$tap")/Formula/skill-checker.rb"
+          brew install "$formula"
+          brew test "$formula"
+          test "$(command -v skill-checker)" = "$(brew --prefix)/bin/skill-checker"
+          skill-checker --version
+          skill-checker check testdata/good
