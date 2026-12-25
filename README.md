@@ -5,13 +5,65 @@
 
 Skill Checker is a read-only CLI for developers who maintain Agent Skills. It checks `SKILL.md` metadata, follows local references and flags duplicate skill names before you share a catalog or run it in CI. Checks run offline without executing scripts or calling a model.
 
-## Requirements
+## Install from GitHub Releases
 
-Building **v0.1.0-beta.3** from source requires Go 1.27.5. The compiled binary runs without Go or any other language runtime.
+The [v0.1.0-beta.3 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.3) includes standalone binaries. You can run them without Go.
 
-## Installation
+Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
 
-Build the beta from the repository root. The command writes the executable to `./skill-checker`.
+| Platform | x86-64 (AMD64) | ARM64 |
+| --- | --- | --- |
+| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_darwin_arm64.tar.gz) |
+| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_linux_arm64.tar.gz) |
+| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_windows_arm64.zip) |
+
+### macOS and Linux
+
+Open a terminal in the download directory. This example uses Apple Silicon. For another platform, set `file` to the exact archive name you downloaded. The commands verify the checksum before installing to `~/.local/bin`.
+
+```sh
+(
+  set -eu
+  file=skill-checker_v0.1.0-beta.3_darwin_arm64.tar.gz
+  expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS)
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$file")
+  else
+    actual=$(shasum -a 256 "$file")
+  fi
+  if [ "$expected" != "${actual%% *}" ]; then
+    echo "Missing or mismatched SHA-256 checksum" >&2
+    exit 1
+  fi
+  tar -xzf "$file" skill-checker
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
+) && export PATH="$HOME/.local/bin:$PATH" && skill-checker --version
+```
+
+Add the `export` line to your shell profile if that directory is missing from `PATH` in new terminals.
+
+### Windows (PowerShell)
+
+Open PowerShell in the download directory. For ARM64, change `windows_amd64` to `windows_arm64`.
+
+```powershell
+$file = 'skill-checker_v0.1.0-beta.3_windows_amd64.zip'
+$entry = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
+if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
+    throw 'Missing or mismatched SHA-256 checksum'
+}
+$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.3'
+Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
+$env:Path = "$bin;$env:Path"
+skill-checker --version
+```
+
+Add the directory printed by `$bin` to your user `Path` for future sessions.
+
+### Build from source
+
+With Go 1.27.5, run these commands from the repository root. Use `./skill-checker` in the examples below when running the local build.
 
 ```sh
 go build -o skill-checker ./cmd/skill-checker
@@ -26,19 +78,25 @@ No configuration file is required. The default `standard` profile checks the six
 
 ## Quick start
 
-Check the [sample skill](testdata/good/SKILL.md) that reviews database migrations.
+Confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.3`. From your project root, check a catalog by pointing the CLI at its directory.
 
 ```sh
-./skill-checker check testdata/good
+skill-checker check skills/
+```
+
+To try the [sample skill](testdata/good/SKILL.md) from a checkout of this repository, run the following command from the repository root.
+
+```sh
+skill-checker check testdata/good
 ```
 
 Expect one skill, zero findings and an exit code of `0`. To inspect the structured report for the same skill, pass the file directly.
 
 ```sh
-./skill-checker check --format json testdata/good/SKILL.md
+skill-checker check --format json testdata/good/SKILL.md
 ```
 
-Replace the sample path with a catalog directory to check all skills below it. Discovery stops at each skill boundary. Each additional path starts a separate scope.
+Discovery stops at each skill boundary. Each additional path starts a separate scope.
 
 ## What it does
 
@@ -55,8 +113,8 @@ Use `--format github` for workflow annotations or `--format json` for a machine-
 Token counts are estimates. Review security warnings in context, since documented examples can trigger them. Static checks cannot predict whether an agent will activate a skill or use it safely.
 
 ```sh
-./skill-checker rules explain SPEC_NAME
-./skill-checker --help
+skill-checker rules explain SPEC_NAME
+skill-checker --help
 ```
 
 ## Documentation
