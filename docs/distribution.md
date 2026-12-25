@@ -46,7 +46,7 @@ After publication, replace the placeholder with a reviewed full 40-character com
     fail-on: error
 ```
 
-Only version and path are required. The installer uses runner Bash, curl, a SHA-256 utility and tar or unzip. It downloads the manifest and a single canonical artifact, checks the digest and embedded version, then runs the offline checker. The matrix tests the installer script with local downloads, corruption and invalid version cases.
+Only version and path are required. The installer uses runner Bash, curl, a SHA-256 utility and tar or PowerShell Expand-Archive. It downloads the manifest and a single canonical artifact, checks the digest and embedded version, then runs the offline checker. The matrix tests the installer script with local downloads, corruption and invalid version cases.
 
 With the reviewed binary already on PATH, this step needs no downloads.
 

@@ -32,7 +32,8 @@ trap 'rm -rf "$work"' EXIT
   fi
   [[ "${actual%% *}" == "$expected" ]] || exit 2
   if [[ "$ext" == zip ]]; then
-    unzip -q "$archive" "$exe"
+    ZIP_FILE="$archive" pwsh -NoLogo -NoProfile -NonInteractive -Command \
+      "Expand-Archive -LiteralPath \$env:ZIP_FILE -DestinationPath . -ErrorAction Stop"
   else
     tar xzf "$archive" "$exe"
   fi

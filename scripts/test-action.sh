@@ -19,3 +19,13 @@ export PATH="$work:$PATH"
 bash scripts/action.sh
 if CORRUPT=yes bash scripts/action.sh; then echo "Accepted corrupt archive"; exit 1; fi
 if VERSION=latest bash scripts/action.sh; then echo "Accepted floating version"; exit 1; fi
+
+# Keep only the test transport and native fixture available for the composite step.
+if [[ -n "${GITHUB_PATH:-}" && -n "${GITHUB_ENV:-}" ]]; then
+  fixture="$RUNNER_TEMP/skill-checker-fixture"
+  mkdir -p "$fixture"
+  cp "$work/curl" "$fixture/curl"
+  cp -R "$ARCHIVES" "$fixture/artifacts"
+  echo "$fixture" >> "$GITHUB_PATH"
+  echo "ARCHIVES=$fixture/artifacts" >> "$GITHUB_ENV"
+fi

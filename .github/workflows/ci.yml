@@ -1,5 +1,9 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -39,6 +43,11 @@ jobs:
           go test ./internal/parser -fuzz=FuzzDocument -fuzztime=10s
           go test ./internal/checker -fuzz=FuzzPath -fuzztime=10s
       - run: bash scripts/test-action.sh
+      - name: Smoke test composite action with the verified local archive
+        uses: ./
+        with:
+          version: v0.1.0-beta.1
+          path: testdata/good
   archives:
     if: github.event_name == 'workflow_dispatch'
     needs: verify
