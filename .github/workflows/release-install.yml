@@ -1,0 +1,95 @@
+name: Release installation
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag (including v)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+          - {runner: windows-latest, arch: amd64}
+          - {runner: windows-11-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Download published archive and checksums
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          case "$RUNNER_ARCH" in
+            X64) test "$ARCH" = amd64 ;;
+            ARM64) test "$ARCH" = arm64 ;;
+            *) exit 1 ;;
+          esac
+          case "$RUNNER_OS" in
+            Linux) file="skill-checker_${TAG}_linux_${ARCH}.tar.gz" ;;
+            Windows) file="skill-checker_${TAG}_windows_${ARCH}.zip" ;;
+            *) exit 1 ;;
+          esac
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+          for asset in SHA256SUMS "$file"; do
+            echo "Downloading $base/$asset"
+            curl --retry 4 --retry-all-errors -fsSL --proto '=https' "$base/$asset" -o "$asset"
+          done
+          echo "ARCHIVE=$file" >> "$GITHUB_ENV"
+
+      - name: Verify SHA-256, install and check sample on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          expected=$(awk -v file="$ARCHIVE" '$2 == file { print $1 }' SHA256SUMS)
+          actual=$(sha256sum "$ARCHIVE")
+          [[ "$expected" == "${actual%% *}" ]]
+          tar -xzf "$ARCHIVE" skill-checker
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
+          export PATH="$HOME/.local/bin:$PATH"
+          test "$(command -v skill-checker)" = "$HOME/.local/bin/skill-checker"
+          version=$(skill-checker --version)
+          echo "$version"
+          test "$version" = "skill-checker ${TAG#v}"
+          skill-checker check "$GITHUB_WORKSPACE/testdata/good"
+
+      - name: Verify SHA-256, install and check sample on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $file = $env:ARCHIVE
+          $entry = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
+          if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
+              throw 'Missing or mismatched SHA-256 checksum'
+          }
+          $bin = Join-Path $env:LOCALAPPDATA "SkillChecker\$env:TAG"
+          Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
+          $env:Path = "$bin;$env:Path"
+          if ((Get-Command skill-checker).Source -ne (Join-Path $bin 'skill-checker.exe')) { throw 'Wrong path' }
+          $version = skill-checker --version
+          Write-Host $version
+          if ($LASTEXITCODE -ne 0 -or $version -cne "skill-checker $($env:TAG.Substring(1))") { throw 'Wrong version' }
+          skill-checker check (Join-Path $env:GITHUB_WORKSPACE 'testdata/good')
+          if ($LASTEXITCODE -ne 0) { throw 'Sample failed' }
