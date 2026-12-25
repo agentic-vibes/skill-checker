@@ -1,0 +1,58 @@
+# Beta verification — 2026-12-25
+
+## Reproduction and scope
+
+The initial remote revision a4a810575d991982b2434df53105aa9e434a823b contained only LICENSE. The command was absent. The beta adds check, rules list, rules explain, --help and --version. No fix command is available.
+
+On macOS arm64 with Go 1.27.5, gofmt, go mod verify, go vet, Staticcheck v0.8.2, ShellCheck, go test ./... and go test -race ./... succeeded. The rule matrix exercises every registered ID and checks clean fixtures. Internal statement coverage was 91.9% using the commands below.
+
+```sh
+go test -coverpkg=./internal/... -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+go test ./internal/parser -fuzz=FuzzDocument -fuzztime=6s -parallel=3
+go test ./internal/checker -fuzz=FuzzPath -fuzztime=6s -parallel=3
+go test ./internal/checker -bench=BenchmarkCatalog -benchtime=3x -benchmem
+```
+
+Bounded fuzz runs passed with 148947 parser executions and 12523 path executions. BenchmarkCatalog generated 1000 small independent skill directories with the same description, exercising duplicate detection. Apple M4 Pro, three iterations, 110491875 ns/op and 35928901 B/op. The timed loop excludes fixture creation. Large connected resource graphs have different costs.
+
+Two dry builds produced identical manifests for all six platforms. SHA-256 verification passed for all archives. The extracted macOS arm64 binary reported 0.1.0-beta.1. The installer harness accepted the correct local archive and rejected corruption and a floating version. The generated cask passed Ruby syntax validation. No public downloads, hosted release, signing, notarization or tap installation were attempted.
+
+## Reference comparison
+
+Run `python scripts/parity.py /path/to/skill-checker` in a development environment containing skills-ref from the pinned [source tree](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref). The actual run used Python 3.13.11 and strictyaml 1.7.3. All eight expected pairs matched.
+
+| Case | skills-ref | Beta standard |
+| --- | --- | --- |
+| Canonical, NFKC fullwidth letter, quoted numeric metadata | Accept | Accept |
+| Uppercase mismatch, unknown field | Reject | Reject |
+| Lowercase filename, numeric metadata | Accept | Reject |
+| Quoted description containing three consecutive hyphens | Reject | Accept |
+
+## Nonblocking pilot
+
+Compared both tools on an archive of [AI Olympus 7c8b539](https://github.com/pekral/ai-olympus/tree/7c8b539299c7c22f502d125e244748090ddf9823). The working tree and Composer scripts were unchanged. Copy [pilot.yaml](pilot.yaml) to the root of the disposable snapshot as skill-checker.yaml. Run these commands there with both executables on PATH.
+
+```sh
+skill-check check skills --no-security-scan --format github
+skill-checker check --config skill-checker.yaml --format json skills
+skill-checker check --config skill-checker.yaml --profile claude-code --format json skills
+```
+
+| Tool | Exit | Errors | Warnings | Info | Suppressed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| skill-check 1.2.0 | 0 | 0 | 6 | 0 | 0 |
+| Beta standard, 83 skills | 1 | 6 | 1633 | 152 | 1 |
+| Beta claude-code, 83 skills | 1 | 3 | 1633 | 155 | 1 |
+
+All six prior signals were accounted for. The three unknown disable-model-invocation fields become errors under strict policy and portability information under Claude Code. The previous whitespace-based body warnings on code-review, interactive-testing and pr-summary also appear among eleven estimated token warnings. Eight extra estimates reflect the different measurement method.
+
+- code-review-github/SKILL.md line 16 mentions scripts/post-inline-review.sh. The snapshot contains no such file.
+- x-brand-writing/references/usage.md lines 97 and 131 reference the absent assets/social-preview.png.
+- repository-maintenance/templates/maintenance-agent.md line 3 refers to maintenance.json. The consumer's scripts/package.py generates it alongside the installed guide. The pilot records one justified suppression.
+- The pilot resolves @rules/ and @skills/ from the config root. Linked skill entries are checked for existence and scanned independently. The graph still produces 1108 cycle warnings and 116 depth warnings. Many links occur in multiple instruction contexts. These counts do not represent unique defects. Additional warnings comprise 374 dynamic command signals, 20 risky command signals, four script hints and the eleven token estimates. The previous command disabled security scanning. Review command examples manually.
+- The 152 standard information items include 123 potential orphans and 29 dynamic references. Language imports, prose references and generated paths can explain some results. Keep this pilot nonblocking. Propose a separate errors-only CI step after reviewing genuine errors. Composer migration and auto-fix remain separate work.
+
+The archive binary also scanned an unrelated local collection of 33 skills without project configuration. It completed with 13 errors, 26 warnings and four information items. The built-CLI tests run two synthetic consumers with different alias prefixes and local policies.
+
+For offline verification, macOS sandbox-exec denied network access and file writes. The process had an empty HOME, an unavailable PATH and no inherited environment. Version and both rule commands exited 0. Two complete standard pilot scans exited 1 with identical 599154-byte JSON, SHA-256 `b13fecf4a2956045b7515e75ac9e6e1e4eb942595158d786cb3c5d219a8a8115`. The digest describes this snapshot and policy only.
