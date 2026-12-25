@@ -1,6 +1,6 @@
 # Distribution
 
-The [beta 4 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.4) includes six archives and SHA256SUMS. Replace version pins deliberately and review the diff, manifest and action commit together.
+The [beta 4 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.4) includes six archives with SHA256SUMS and two Debian packages with SHA256SUMS.deb. Replace version pins deliberately and review the diff, manifest and action commit together.
 
 ## Archives
 
@@ -28,6 +28,20 @@ Expand-Archive -Path $file -DestinationPath .\verified
 ```
 
 Put the verified exe on PATH. The manifest detects corrupt downloads. A compromised distribution account could replace both files. Verify provenance separately before deployment. The beta binaries are unsigned and have no macOS notarization.
+
+## Debian packages
+
+The manual CI archive job builds both .deb files from the verified Linux archives. To reproduce that step on Ubuntu after running the Go builder, use the following commands.
+
+```sh
+bash scripts/build-deb.sh v0.1.0-beta.4 amd64
+bash scripts/build-deb.sh v0.1.0-beta.4 arm64
+(cd dist && sha256sum -- skill-checker_*.deb > SHA256SUMS.deb)
+```
+
+Attach the two .deb files and SHA256SUMS.deb alongside the six archives and SHA256SUMS before publishing. The CLI keeps its original version. Debian uses `0.1.0~beta.4` so a stable version takes precedence. The packages contain the CLI and license notices and install no repository keys or upgrade services.
+
+The [Debian workflow](../.github/workflows/debian.yml) verifies package metadata, checks the checksum, installs with apt-get and checks the sample on native AMD64 and ARM64 runners after publication. A manual run takes a published tag. Enable `build` only to prepare tested package artifacts from an existing release's Linux tarballs. That mode does not change the release.
 
 ## Package managers
 

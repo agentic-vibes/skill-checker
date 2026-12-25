@@ -7,7 +7,29 @@ Skill Checker is a read-only static analyzer for Agent Skills. It checks catalog
 
 ## Install with a package manager
 
-The project maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.4** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
+On Debian and Ubuntu, install the standalone package below. The project also maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.4** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
+
+### Debian and Ubuntu with apt-get
+
+Run these commands in an empty directory with `curl` installed. They select [AMD64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_amd64.deb) or [ARM64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_arm64.deb) and check the package against [SHA256SUMS.deb](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/SHA256SUMS.deb) before installation.
+
+```sh
+(
+  set -eu
+  tag=v0.1.0-beta.4
+  base="https://github.com/agentic-vibes/skill-checker/releases/download/$tag"
+  file="skill-checker_${tag}_linux_$(dpkg --print-architecture).deb"
+  curl -fsSLo "$file" "$base/$file"
+  curl -fsSLo SHA256SUMS.deb "$base/SHA256SUMS.deb"
+  expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS.deb)
+  actual=$(sha256sum "$file")
+  test "$expected" = "${actual%% *}"
+  sudo apt-get install "./$file"
+  /usr/bin/skill-checker --version
+)
+```
+
+This installs a local package without adding an APT source. To upgrade, repeat the steps with a newer release tag. To uninstall, run `sudo apt-get remove skill-checker`.
 
 ### Homebrew on macOS and Linux
 

@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           bash scripts/build-deb.sh "$TAG" "$ARCH"
           cd dist
-          sha256sum -- *.deb > SHA256SUMS.deb
+          sha256sum -- skill-checker_*.deb > SHA256SUMS.deb
       - name: Verify the package, install with apt-get and check a skill
         working-directory: dist
         run: bash ../scripts/test-deb.sh "$TAG"
@@ -64,5 +64,5 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: deb-${{ matrix.runner }}
-          path: dist/*.deb
+          path: dist/skill-checker_*.deb
           if-no-files-found: error
