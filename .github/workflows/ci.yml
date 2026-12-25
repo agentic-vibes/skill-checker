@@ -62,6 +62,15 @@ jobs:
           go-version-file: go.mod
       - run: go run ./scripts
       - run: cd dist && sha256sum -c SHA256SUMS
+      - name: Package Linux binaries for apt-get
+        run: |
+          tag=$(sed -n 's/^const Version = "\(.*\)"/v\1/p' internal/model/model.go)
+          for arch in amd64 arm64; do
+            bash scripts/build-deb.sh "$tag" "$arch"
+          done
+          cd dist
+          sha256sum -- *.deb > SHA256SUMS.deb
+          sha256sum -c SHA256SUMS.deb
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dry-release

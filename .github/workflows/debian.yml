@@ -1,0 +1,68 @@
+name: Debian installation
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag (including v)
+        required: true
+        type: string
+      build:
+        description: Build and test candidate packages from published tarballs instead of downloading debs
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apt:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      BUILD: ${{ inputs.build || false }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch assets for the native architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          arch=$(dpkg --print-architecture)
+          echo "ARCH=$arch" >> "$GITHUB_ENV"
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+          file="skill-checker_${TAG}_linux_${arch}"
+          mkdir dist
+          cd dist
+          assets=(SHA256SUMS.deb "$file.deb")
+          if [[ "$BUILD" == true ]]; then
+            assets=(SHA256SUMS "$file.tar.gz")
+          fi
+          for asset in "${assets[@]}"; do
+            curl --retry 4 --retry-all-errors -fsSL --proto '=https' "$base/$asset" -o "$asset"
+          done
+      - name: Package the verified tarball
+        if: inputs.build
+        run: |
+          set -euo pipefail
+          bash scripts/build-deb.sh "$TAG" "$ARCH"
+          cd dist
+          sha256sum -- *.deb > SHA256SUMS.deb
+      - name: Verify the package, install with apt-get and check a skill
+        working-directory: dist
+        run: bash ../scripts/test-deb.sh "$TAG"
+      - name: Save tested package for release review
+        if: inputs.build
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: deb-${{ matrix.runner }}
+          path: dist/*.deb
+          if-no-files-found: error
