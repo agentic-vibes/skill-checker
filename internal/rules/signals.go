@@ -40,15 +40,20 @@ func (s Signal) Check(line string, num int, emit model.Emit) {
 
 // Distinguish dynamic execution from substitutions used as data, such
 // as ref=$(git rev-parse HEAD), and from shell arithmetic.
-var invocation = regexp.MustCompile(
-	`(?:^|[\s(>])(!\x60(?:\x60\x60|[^\x60\s]))` +
-		`|\b(eval[ \t]+\S)` +
-		`|\b((?:(?:ba|z|k)?sh\s+-c|(?:node|ruby)\s+-e|python3?\s+-c)\s+["']?\$\([^(])`)
+const invocationStart = `(?:^|[\s(>])(!\x60(?:\x60\x60|[^\x60\s]))`
+const invocationEnd = `|\b((?:(?:ba|z|k)?sh\s+-c|(?:node|ruby)\s+-e|python3?\s+-c)\s+["']?\$\([^(])`
+
+var invocation = regexp.MustCompile(invocationStart + `|(?:^|[^\w.-])(eval[ \t]+\S)` + invocationEnd)
+
+// In Markdown "eval" also describes evaluations and names CLI subcommands.
+// Require command position or an argument with explicit shell syntax.
+var markdownInvocation = regexp.MustCompile(invocationStart +
+	`|(?:^|[;&|]|\$\()[ \t]*(eval[ \t]+\S)|(?:^|[\s(\x60])(eval[ \t]+["'$\x60])` + invocationEnd)
 var substitution = regexp.MustCompile(`(?:^|[;&|]\s+|\x60)\s*("?\$\([^(.…<\s][^()]*\)"?)`)
 var comparison = regexp.MustCompile(`^\s*(?:[!=]=?|-[glne][et]\b|=~)`)
 
-func dynamicCommand(line string, continued bool) int {
-	if match := invocation.FindStringSubmatchIndex(line); match != nil {
+func dynamicCommand(line string, continued bool, pattern *regexp.Regexp) int {
+	if match := pattern.FindStringSubmatchIndex(line); match != nil {
 		for i := 2; i < len(match); i += 2 {
 			if match[i] >= 0 {
 				return match[i]
@@ -111,6 +116,10 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 	var temp string
 	num := 0
 	continued := false
+	pattern := invocation
+	if markdown {
+		pattern = markdownInvocation
+	}
 	credentials := Signal{"SEC_SECRET_PATTERN", Secret}
 	for line := range strings.SplitSeq(s, "\n") {
 		num++
@@ -139,7 +148,7 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 				emit(id, line, col, detail)
 			}
 		}
-		if i := dynamicCommand(line, continued); i >= 0 {
+		if i := dynamicCommand(line, continued, pattern); i >= 0 {
 			report("SEC_DYNAMIC_COMMAND", num, utf8.RuneCountInString(line[:i])+1, "")
 		}
 		continued = strings.HasSuffix(strings.TrimSuffix(line, "\r"), "\\")

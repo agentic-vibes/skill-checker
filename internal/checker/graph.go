@@ -144,6 +144,16 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 		cached, ok := g.s.cache[p]
 		if !ok {
 			info, e := g.s.tree.StatLocal(p)
+			// Nested guides sometimes run ./scripts from their own directory.
+			// Prefer the skill root and never retry an unsafe or mapped path.
+			if errors.Is(e, os.ErrNotExist) && link.SkillRelative && !mapped && root != base &&
+				strings.HasPrefix(target, "./scripts/") && !slices.Contains(strings.Split(target, "/"), "..") {
+				local := filepath.Join(base, target)
+				if candidate, err := g.s.tree.StatLocal(local); !errors.Is(err, os.ErrNotExist) {
+					p, info, e = local, candidate, err
+					cached, ok = g.s.cache[p]
+				}
+			}
 			if errors.Is(e, discovery.ErrUnsafe) {
 				emit("REF_ESCAPE", link.Line, 0, "")
 				continue

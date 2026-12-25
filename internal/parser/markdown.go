@@ -88,7 +88,12 @@ func Markdown(s string, start int, aliases []string, emit model.Emit) []model.Li
 			return ast.WalkContinue, nil
 		}
 		line := 0
-		if child, ok := n.FirstChild().(*ast.Text); ok {
+		// Code spans and emphasis wrap the text carrying the source offset.
+		child := n.FirstChild()
+		for child != nil && child.FirstChild() != nil {
+			child = child.FirstChild()
+		}
+		if child, ok := child.(*ast.Text); ok {
 			idx, _ := slices.BinarySearch(offsets, child.Segment.Start+1)
 			line = start + idx
 		}

@@ -84,3 +84,57 @@ func checkFixture(t *testing.T, root string, wantCode int, want model.Summary) m
 	}
 	return result
 }
+
+func TestPopularSkillDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, guide, rule string
+		line                    int
+	}{
+		{"code label", "[`guide`](missing.md)", "", "REF_MISSING", 5},
+		{"bold label", "Intro\n[**guide**](missing.md)", "", "REF_MISSING", 6},
+		{"local command", "[guide](notes/guide.md)", "./scripts/check.sh", "", 0},
+		{"missing command", "[guide](notes/guide.md)", "./scripts/absent.sh", "REF_MISSING", 1},
+		{"script argument", "[tool](example.py)", "", "", 0},
+		{"eval subcommand", "Use `eval run` to compare scores.\n--name my-ft-eval \\", "", "", 0},
+		{"eval substitution", "eval $(tool env)", "", "SEC_DYNAMIC_COMMAND", 5},
+		{"eval prose", "Compare eval results and run `tool eval grade`.", "", "", 0},
+		{"eval execution", "Compare eval results. Then run `eval \"$cmd\"`.", "", "SEC_DYNAMIC_COMMAND", 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			write := func(path, body string) {
+				p := filepath.Join(root, "demo", path)
+				if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write("SKILL.md", "---\nname: demo\ndescription: Check documentation when reviewing examples.\n---\n"+tc.body)
+			if tc.guide != "" {
+				write("notes/guide.md", tc.guide)
+			}
+			if tc.name == "script argument" {
+				write("example.py", "--name my-ft-eval \\")
+			}
+			if tc.name == "local command" {
+				write("notes/scripts/check.sh", "echo ok")
+			}
+			want := model.Summary{Skills: 1}
+			switch tc.rule {
+			case "REF_MISSING":
+				want.Errors = 1
+			case "SEC_DYNAMIC_COMMAND":
+				want.Warnings = 1
+			}
+			result := checkFixture(t, root, want.Errors+want.Warnings, want)
+			if tc.rule != "" {
+				f := result.Findings[0]
+				if f.ID != tc.rule || f.Line != tc.line || (tc.name == "eval execution" && f.Column != 33) {
+					t.Fatal(f)
+				}
+			}
+		})
+	}
+}
