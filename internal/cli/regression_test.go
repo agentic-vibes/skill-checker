@@ -138,3 +138,30 @@ func TestPopularSkillDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestMetadataDiagnosticLocation(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "demo")
+	if err := os.Mkdir(root, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value  string
+		errors int
+	}{
+		{"\n    tools: [example]", 1},
+		{" 123", 1},
+		{" \"123\"", 0},
+	} {
+		body := "---\nname: demo\ndescription: Check documentation when reviewing examples.\nmetadata:\n  author: Example\n  requires:" + tc.value + "\n---\nCheck the sample."
+		if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		result := checkFixture(t, root, tc.errors, model.Summary{Skills: 1, Errors: tc.errors})
+		if tc.errors == 1 {
+			f := result.Findings[0]
+			if f.ID != "SPEC_METADATA" || f.Line != 6 || f.Column != 3 {
+				t.Errorf("%q: %v", tc.value, f)
+			}
+		}
+	}
+}

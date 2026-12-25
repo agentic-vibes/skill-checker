@@ -28,15 +28,20 @@ func validName(s string) bool {
 func text(n *yaml.Node) bool { return n != nil && n.Tag == "!!str" && strings.TrimSpace(n.Value) != "" }
 
 func stringMap(n *yaml.Node) bool {
+	return invalidStringEntry(n) == nil
+}
+
+// Point at the offending key even when its value starts on the next line.
+func invalidStringEntry(n *yaml.Node) *yaml.Node {
 	if n.Kind != yaml.MappingNode {
-		return false
+		return n
 	}
-	for _, v := range n.Content {
-		if v.Tag != "!!str" {
-			return false
+	for i := 0; i < len(n.Content); i += 2 {
+		if n.Content[i].Tag != "!!str" || n.Content[i+1].Tag != "!!str" {
+			return n.Content[i]
 		}
 	}
-	return true
+	return nil
 }
 
 type Predicate func(*yaml.Node) bool
@@ -59,7 +64,6 @@ func Spec(d parser.Document, dir, profile string, emit model.Emit) (string, stri
 		"description":   func(n *yaml.Node) bool { return text(n) && utf8.RuneCountInString(n.Value) <= 1024 },
 		"compatibility": func(n *yaml.Node) bool { return text(n) && utf8.RuneCountInString(n.Value) <= 500 },
 		"license":       func(n *yaml.Node) bool { return n.Tag == "!!str" },
-		"metadata":      stringMap,
 		"allowed-tools": func(n *yaml.Node) bool { return text(n) && !strings.ContainsAny(n.Value, ",\n\t") },
 	}
 	for i := 0; i < len(d.Meta.Content); i += 2 {
@@ -78,7 +82,11 @@ func Spec(d parser.Document, dir, profile string, emit model.Emit) (string, stri
 				continue
 			}
 		}
-		if valid, ok := validators[key]; !ok {
+		if key == "metadata" {
+			if bad := invalidStringEntry(n); bad != nil {
+				emit("SPEC_METADATA", bad.Line+1, bad.Column, "")
+			}
+		} else if valid, ok := validators[key]; !ok {
 			emit("SPEC_EXTRA_FIELD", k.Line+1, k.Column, key)
 		} else if !valid(n) {
 			emit("SPEC_"+strings.ToUpper(strings.ReplaceAll(key, "-", "_")), n.Line+1, n.Column, "")
