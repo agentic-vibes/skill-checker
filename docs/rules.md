@@ -1,0 +1,55 @@
+# Rule catalog and decisions
+
+Reviewed 2026-12-25 against the [specification snapshot](https://github.com/agentskills/agentskills/blob/83021e2be457a9b6679148719c1f6074f0ad975e/docs/specification.mdx) and [skills-ref](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref) at 83021e2be457a9b6679148719c1f6074f0ad975e (2026-11-04). The six fields and length limits match the brief. No additional normative fields were identified. The reference implementation is illustrative. Use `skill-checker rules list --profile standard` or `skill-checker rules explain --profile codex CODEX_MANIFEST` for individual levels, guidance and source URLs.
+
+## Format errors
+
+| ID | Policy |
+| --- | --- |
+| SPEC_FILE | Exact SKILL.md spelling from directory entries, even on case-insensitive volumes |
+| SPEC_FRONTMATTER | Initial standalone --- delimiters around a single YAML mapping, LF or CRLF. Embedded hyphens stay inside values |
+| SPEC_NAME | Normalize name and directory with NFKC, then compare exactly. Require 1–64 Unicode letters or numbers with lowercase casing and single internal hyphens |
+| SPEC_DESCRIPTION | Nonblank text, at most 1024 Unicode code points |
+| SPEC_LICENSE | Optional string, no SPDX requirement |
+| SPEC_COMPATIBILITY | Optional nonblank string of up to 500 code points |
+| SPEC_METADATA | Optional map with text keys and values. The YAML node tag must be !!str. Quote numbers, booleans and timestamps |
+| SPEC_ALLOWED_TOOLS | Optional experimental space-separated text. Never interpreted as permissions |
+| SPEC_EXTRA_FIELD | Reject keys outside this set under strict reference policy |
+
+The checker requires canonical casing and preserves YAML types. skills-ref also accepts lowercase skill.md and coerces metadata to strings. Its delimiter splitting differs on triple hyphens inside quoted values. Strict parsing rejects duplicate keys, explicit tags and anchors. These parser restrictions and the Unicode interpretation are implementation choices. PORTABILITY_NAME warns on non-ASCII input before normalization.
+
+## Catalog and references
+
+CATALOG_DUPLICATE_NAME is an error within one input. CATALOG_SHADOW warns on overlap between inputs. CATALOG_DUPLICATE_DESCRIPTION compares case-folded whitespace-normalized text. Discovery is sorted. Diagnostics are sorted by relative path, line, column, ID and message.
+
+REF_MISSING and REF_ESCAPE are errors. REF_DYNAMIC marks unresolved variables, globs and placeholders as not_checked. HTTP(S) links are counted without fetching. CommonMark links and images include reference-style destinations, percent encoding and angle-bracket paths with spaces. Backslashes are interpreted as separators. Bare script calls and aliases are conservative lexical heuristics. The checker cannot infer working directories, symbolic imports or generated files.
+
+REF_CYCLE marks a back edge on the current DFS stack. REF_DEPTH warns on long discovery chains. Counts describe edges encountered across skill traversals, not independent loops. RESOURCE_ORPHAN is informational for scripts, references and assets absent from the reachable set. Other directories are permitted.
+
+## Advisory checks
+
+[Best practices](https://agentskills.io/skill-creation/best-practices) and [progressive disclosure](https://agentskills.io/client-implementation/adding-skills-support) inform QUALITY_BODY_EMPTY, QUALITY_BODY_LINES (500), QUALITY_BODY_TOKENS (5000), QUALITY_DESCRIPTION_TRIGGER (a short list of generic placeholders) and QUALITY_MARKDOWN_FENCE (unclosed backtick or tilde blocks). The fence heuristic handles up to three spaces of indentation and can miss nested list or quote contexts. QUALITY_SCRIPT_PIN looks for common unpinned package invocations and interactive shell patterns based on [script guidance](https://agentskills.io/skill-creation/using-scripts).
+
+Token counts are **estimated** as the ceiling of Unicode code points divided by four for each measured segment. Frontmatter includes delimiters, the body starts on the next line, and both use normalized LF. Each skill counts a reachable text file once. Catalog totals sum per-skill costs, including shared resources for each consumer. These values depend on language and formatting. No tokenizer or model is downloaded. Discovery cost is reported without a mandatory budget.
+
+SEC_SECRET_PATTERN masks selected GitHub, AWS, Slack, sk- and private-key markers. SEC_DYNAMIC_COMMAND flags shell substitution, eval and dynamic injection syntax. SEC_RISKY_COMMAND and SEC_PRIVILEGE flag selected destructive commands, download pipelines and elevation. All default to warnings. These are review signals. Text examples can trigger them.
+
+## Host subsets
+
+Reviewed [Claude Code Skills](https://code.claude.com/docs/en/skills) and [OpenAI Skills](https://developers.openai.com/codex/skills) on 2026-12-25. The latter redirects to the build-skills guide. Profiles extend the strict base.
+
+- CLAUDE_FIELD rejects invalid supported field types. CLAUDE_EXTENSION reports recognized host features. Supported fields are disable-model-invocation, user-invocable, argument-hint, model, agent, context (fork), hooks and tool list or comma extensions. Hook checks cover event lists, nested hooks, type and required command text for command hooks. No event semantics, permissions or execution are inferred.
+- CODEX_MANIFEST checks the optional YAML mapping, text interface values, icon_small and icon_large paths relative to the skill, policy.allow_implicit_invocation boolean and dependencies.tools with text type and value. No tool availability checks.
+
+## Dependencies
+
+Go 1.27.5 was selected from [stable downloads](https://go.dev/dl/) on the review date. Direct modules below are pinned with go.sum checksums. Dates come from module release metadata. Review upstream changes, licenses and parity tests before updating.
+
+| Module | Release date | License | Purpose |
+| --- | --- | --- | --- |
+| github.com/yuin/goldmark v1.8.8 | 2026-12-16 | MIT | CommonMark AST and link definitions |
+| go.yaml.in/yaml/v3 v3.0.6 | 2026-10-13 | MIT and Apache-2.0 | Typed nodes and source positions |
+| golang.org/x/text v0.45.0 | 2026-12-09 | BSD-3-Clause | Unicode NFKC |
+| github.com/bmatcuk/doublestar/v4 v4.10.7 | 2026-11-22 | MIT | Recursive exclusion globs |
+
+See [third-party notices](../THIRD_PARTY_NOTICES). Staticcheck and the Python parity harness are development tools only.

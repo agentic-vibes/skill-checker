@@ -1,0 +1,33 @@
+name: Skill Checker
+description: Verify a pinned binary and check local Agent Skills
+inputs:
+  version:
+    description: Exact release tag including v
+    required: true
+  path:
+    description: File or directory
+    required: true
+  config:
+    description: Optional local policy
+    required: false
+  profile:
+    description: Override the host profile
+    required: false
+  fail-on:
+    description: Override the failure threshold
+    required: false
+  format:
+    description: Output format
+    default: github
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        TARGET: ${{ inputs.path }}
+        CONFIG: ${{ inputs.config }}
+        PROFILE: ${{ inputs.profile }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        FORMAT: ${{ inputs.format }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"

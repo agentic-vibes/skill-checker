@@ -1,0 +1,15 @@
+version: 1
+profile: standard
+reference-aliases:
+  '@rules/': rules/
+  '@skills/': skills/
+exclude: ['**/.git/**', '**/node_modules/**', '**/vendor/**', '**/fixtures/**']
+rules:
+  RESOURCE_ORPHAN: {severity: info}
+limits: {depth: 128}
+follow-skills: false
+suppress:
+  - id: REF_MISSING
+    path: skills/repository-maintenance/templates/maintenance-agent.md
+    line: 3
+    reason: scripts/package.py generates maintenance.json beside the guide.
