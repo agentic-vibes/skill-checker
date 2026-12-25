@@ -15,8 +15,15 @@ type Signal struct {
 	Pattern *regexp.Regexp
 }
 
+const riskStart = `\b(rm\s+(?:(?:-f|--force)\s+)*(?:-[rfRF]*[rR][rfRF]*|--recursive)\s|(?:curl|wget)\b`
+const riskEnd = `\|\s*(?:sudo\s+)?(?:ba)?sh\b|git reset --hard)`
+
+var scriptRisk = Signal{"SEC_RISKY_COMMAND", regexp.MustCompile(riskStart + `[^|\n]*` + riskEnd)}
+
+// A Markdown code span cannot supply the pipe for a different span.
+var markdownRisk = Signal{"SEC_RISKY_COMMAND", regexp.MustCompile(riskStart + `[^|\n\x60]*` + riskEnd)}
+
 var signals = []Signal{
-	{"SEC_RISKY_COMMAND", regexp.MustCompile(`\b(rm\s+(?:(?:-f|--force)\s+)*(?:-[rfRF]*[rR][rfRF]*|--recursive)\s|(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b|git reset --hard)`)},
 	{"SEC_PRIVILEGE", regexp.MustCompile(`\b(?:sudo|doas)\s+`)},
 	{"QUALITY_SCRIPT_PIN", regexp.MustCompile(`\b(?:npm (?:i|install)(?: -g| --global)?|pip3? install|uvx)\s+((?:@[\w.-]+/)?\w[\w.-]*)(?:@latest)?(?:\s|\x60|$)|\bnpx\s+(?:@[\w.-]+/)?[\w.-]+@latest\b|\b(?:read -p|npm init$|git add -p)`)},
 }
@@ -83,7 +90,32 @@ func dynamicCommand(line string, continued bool, pattern *regexp.Regexp) int {
 	return -1
 }
 
-var tempAssignment = regexp.MustCompile(`^([a-zA-Z_]\w*)=(?:"\$\(mktemp -d\)"|\$\(mktemp -d\))$`)
+const mktemp = `\$\(mktemp -d(?: -t [\w.-]*X{3,})?\)`
+
+var tempAssignment = regexp.MustCompile(`^(?:local )?([a-zA-Z_]\w*)=(?:"` + mktemp + `"|` + mktemp + `)(?:\s*\|\|\s*(?:return|exit)(?:\s+\d+)?)?$`)
+var testCall = regexp.MustCompile(`^(?:assert\w*|expect\w*|verdict)\s+'[^']*'\s*\\$`)
+var testPayload = regexp.MustCompile(`^'\{[^']*\}'(?:\s+[\w.-]+)*$`)
+var selfTestStart = regexp.MustCompile(`^(?:function\s+)?self_test\s*\(\)\s*\{\s*$`)
+
+// Strip only complete inline examples with a literal placeholder. A real
+// command elsewhere on the line must retain its original severity.
+var placeholder = regexp.MustCompile(`\x60(?:(?:curl|wget)(?: -[a-zA-Z]+)? … \| (?:ba)?sh|node -e "\$\(curl …\)")\x60`)
+
+func maskExamples(line string, num int, emit model.Emit) string {
+	if !strings.Contains(line, "…") {
+		return line
+	}
+	first := placeholder.FindStringIndex(line)
+	if first == nil {
+		return line
+	}
+	emit("SEC_COMMAND_EXAMPLE", num, utf8.RuneCountInString(line[:first[0]])+2, "")
+	// Preserve the diagnostic column of a real command on the same line.
+	return placeholder.ReplaceAllStringFunc(line, func(s string) string {
+		return strings.Repeat(" ", utf8.RuneCountInString(s))
+	})
+}
+
 var prohibition = regexp.MustCompile("(?i)^(?:[-*] )?(?:never|do not) (?:run|use) \x60[^\x60]+\x60[.!]?$")
 
 // Only recognize an isolated trap immediately after the matching creation.
@@ -92,8 +124,15 @@ func cleanup(line, name string) bool {
 	if name == "" {
 		return false
 	}
+	cmd, ok := strings.CutSuffix(line, " EXIT")
+	if !ok {
+		cmd, ok = strings.CutSuffix(line, " RETURN")
+	}
+	if !ok {
+		return false
+	}
 	for _, prefix := range []string{"rm -rf ", "rm -rf -- "} {
-		if line == "trap \""+prefix+"'$"+name+"'\" EXIT" || line == "trap '"+prefix+"\"$"+name+"\"' EXIT" {
+		if cmd == "trap \""+prefix+"'$"+name+"'\"" || cmd == "trap '"+prefix+"\"$"+name+"\"'" {
 			return true
 		}
 	}
@@ -116,18 +155,29 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 	var temp string
 	num := 0
 	continued := false
+	testArgument, selfTest := false, false
+	risk := scriptRisk
 	pattern := invocation
 	if markdown {
+		risk = markdownRisk
 		pattern = markdownInvocation
 	}
 	credentials := Signal{"SEC_SECRET_PATTERN", Secret}
 	for line := range strings.SplitSeq(s, "\n") {
 		num++
 		credentials.Check(line, num, emit)
-		if shell && strings.HasPrefix(strings.TrimSpace(line), "#") {
+		trim := strings.TrimSpace(line)
+		dataArgument := testArgument && testPayload.MatchString(trim)
+		testArgument = shell && !continued && testCall.MatchString(trim)
+		if shell && selfTestStart.MatchString(line) {
+			selfTest = true
+		}
+		if line == "}" {
+			selfTest = false
+		}
+		if shell && strings.HasPrefix(trim, "#") {
 			continue
 		}
-		trim := strings.TrimSpace(line)
 		isCleanup := shell && !continued && cleanup(trim, temp)
 		if shell && trim != "" {
 			temp = ""
@@ -136,9 +186,18 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 			}
 		}
 		advisory := markdown && prohibition.MatchString(trim)
+		if markdown && !advisory {
+			line = maskExamples(line, num, emit)
+		}
 		report := emit
-		if advisory || isCleanup {
+		if advisory || isCleanup || dataArgument || selfTest {
 			report = func(id string, line, col int, detail string) {
+				if dataArgument && id == "SEC_RISKY_COMMAND" {
+					id = "SEC_TEST_DATA"
+				}
+				if selfTest && (id == "SEC_DYNAMIC_COMMAND" || id == "SEC_RISKY_COMMAND" && !isCleanup) {
+					detail = strings.TrimSpace(detail + " Inside a self-test function.")
+				}
 				if isCleanup && id == "SEC_RISKY_COMMAND" {
 					id = "SEC_TEMP_CLEANUP"
 				}
@@ -152,6 +211,7 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 			report("SEC_DYNAMIC_COMMAND", num, utf8.RuneCountInString(line[:i])+1, "")
 		}
 		continued = strings.HasSuffix(strings.TrimSuffix(line, "\r"), "\\")
+		risk.Check(line, num, report)
 		for _, r := range signals {
 			r.Check(line, num, report)
 		}

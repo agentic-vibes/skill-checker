@@ -141,6 +141,11 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			emit("REF_ESCAPE", link.Line, 0, "")
 			continue
 		}
+		// Bare Markdown filenames only suggest siblings in a reference guide.
+		sibling := link.Mention && !link.SkillRelative && !link.Import
+		if sibling && (filepath.Base(base) != "references" || p == from || strings.EqualFold(target, "SKILL.md")) {
+			continue
+		}
 		cached, ok := g.s.cache[p]
 		if !ok {
 			info, e := g.s.tree.StatLocal(p)
@@ -177,10 +182,17 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 		}
+		// An explicit policy can authorize a wider tree than the input.
+		// Report only direct crossings, after the regular-file check.
+		if g.s.inputDir != "." && !mapped && !link.Import && !link.Mention &&
+			strings.HasPrefix(from, g.s.inputDir+string(filepath.Separator)) &&
+			!strings.HasPrefix(p, g.s.inputDir+string(filepath.Separator)) {
+			emit("REF_EXTERNAL", link.Line, 0, filepath.ToSlash(p))
+		}
 		if !g.s.c.FollowSkills && strings.EqualFold(filepath.Base(p), "SKILL.md") {
 			continue
 		}
-		if link.Import {
+		if link.Import || sibling {
 			g.s.imported[p] = true
 		} else if !recorded {
 			g.s.edges[from] = append(g.s.edges[from], edge{p, link.Line})
@@ -202,7 +214,7 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			continue
 		}
 		switch ext {
-		case ".md", ".markdown", ".txt", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php":
+		case ".md", ".markdown", ".txt", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php", ".jq":
 		default:
 			continue
 		}

@@ -1,5 +1,9 @@
 # Beta verification
 
+## Beta 6 CLI verification
+
+See the [beta 5 and beta 6 comparison](beta6-results.md) for all 83 AI Olympus skills, the isolated path correction and a second run on 100 pinned public skills.
+
 ## Beta 4 CLI verification
 
 Tested the Darwin arm64 archive on a disposable checkout of [AI Olympus 4db640e](https://github.com/pekral/ai-olympus/tree/4db640e4f7afd666c1c70cc5598cd564c4014833). Copy [pilot.yaml](pilot.yaml) to that checkout as policy.yaml and run from its root.

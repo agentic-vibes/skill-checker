@@ -36,6 +36,7 @@ type scan struct {
 	scope            int
 	tree             discovery.Tree
 	prefix           string
+	inputDir         string
 	aliases          []string
 }
 
@@ -203,6 +204,7 @@ func (s *scan) input(file, p string, single bool) {
 		rel = filepath.Dir(rel)
 		single = true
 	}
+	s.inputDir = rel
 	start := len(s.r.Findings)
 	count := s.r.Summary.Skills
 	var rootEntries []os.DirEntry

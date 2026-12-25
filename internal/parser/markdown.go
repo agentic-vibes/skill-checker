@@ -16,7 +16,9 @@ var command = regexp.MustCompile("(?i)(?:^|[ \x60])(?:run|execute|through|via|ba
 
 // Plain resource paths in prose can be illustrative. Follow existing
 // files, but require an explicit command before reporting a missing script.
-var resourcePath = regexp.MustCompile(`(^|[ \t\x60'"])((?:\./)?(scripts|references|assets)[/\\][^\s\x60'"()]+)`)
+var resourcePath = regexp.MustCompile(`(^|[ \t\x60'"]|<this skill\x27s directory>/)((?:\./)?(scripts|references|assets)[/\\][^\s\x60'"()]+)`)
+
+var siblingDocument = regexp.MustCompile(`\x60([A-Za-z0-9_-]+\.md)\x60`)
 
 func Markdown(s string, start int, aliases []string, emit model.Emit) []model.Link {
 	b := []byte(s)
@@ -47,6 +49,11 @@ func Markdown(s string, start int, aliases []string, emit model.Emit) []model.Li
 			target := strings.TrimRight(l[m[4]:m[5]], ".,;:")
 			explicit := l[m[6]:m[7]] == "scripts" && (command.MatchString(before) || strings.TrimSpace(before) == "" || marker != "")
 			out = append(out, model.Link{SkillRelative: true, Mention: !explicit, Target: target, Line: line})
+		}
+		if marker == "" {
+			for _, m := range siblingDocument.FindAllStringSubmatch(l, -1) {
+				out = append(out, model.Link{Target: m[1], Line: line, Mention: true})
+			}
 		}
 		for _, prefix := range aliases {
 			rest := l

@@ -74,6 +74,8 @@ func TestRuleCatalog(t *testing.T) {
 		{"QUALITY_MARKDOWN_FENCE", valid + "~~~go\nx"},
 		{"QUALITY_SCRIPT_PIN", valid + "pip install requests\n"},
 		{"SEC_SECRET_PATTERN", valid + "ghp_" + strings.Repeat("z", 36)},
+		{"SEC_TEST_DATA", valid + "[sample](fixture.sh)"},
+		{"REF_EXTERNAL", valid + "[shared](../guide.md)"},
 		{"SEC_TEMP_CLEANUP", valid + "[clean](clean.sh)"},
 		{"SEC_COMMAND_EXAMPLE", valid + "Never run `git reset --hard`."},
 		{"SEC_DYNAMIC_COMMAND", valid + "!`echo example`"},
@@ -99,6 +101,7 @@ func TestRuleCatalog(t *testing.T) {
 		t.Run(tc.id, func(t *testing.T) {
 			root := t.TempDir()
 			paths := []string{root}
+			policy := ""
 			profile := "standard"
 			file := "good/SKILL.md"
 			if strings.HasPrefix(tc.id, "CLAUDE") {
@@ -110,6 +113,13 @@ func TestRuleCatalog(t *testing.T) {
 				put(t, root, "good/agents/openai.yaml", "policy: {allow_implicit_invocation: 1}")
 			case "SPEC_FILE":
 				file = "good/skill.md"
+			case "REF_EXTERNAL":
+				policy = put(t, root, "config.yaml", "version: 1")
+				put(t, root, "guide.md", "shared")
+				paths = []string{filepath.Join(root, "good")}
+			case "SEC_TEST_DATA":
+				put(t, root, "good/fixture.sh", `expect_bad 'input' \
+  '{"cmd":"rm -rf /"}'`)
 			case "SEC_TEMP_CLEANUP":
 				put(t, root, "good/clean.sh", `tmp=$(mktemp -d)
 trap "rm -rf '$tmp'" EXIT`)
@@ -133,7 +143,7 @@ trap "rm -rf '$tmp'" EXIT`)
 				}
 			}
 			put(t, root, file, tc.content)
-			r := Check(conf(t, profile), "", paths, false)
+			r := Check(conf(t, profile), policy, paths, false)
 			if !r.Complete || !slices.Contains(ids(r), tc.id) {
 				t.Fatal(r)
 			}

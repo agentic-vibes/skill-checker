@@ -28,6 +28,10 @@ func advice(c config.Config, f model.Finding, target, detail string) *model.Advi
 		a.Actual = raw
 		a.Expected = "An existing local resource inside the scan root."
 		a.Fix = "Correct the reference or supply the missing resource. Check whether it is generated."
+	case "REF_EXTERNAL":
+		a.Actual = detail
+		a.Expected = "The shared resource must remain available when the skill is installed."
+		a.Confidence = "high"
 	case "REF_ESCAPE":
 		a.Expected = "A regular file inside the authorized root, without symbolic links."
 		a.Fix = "Check the link base. Use a project-relative file or an explicit web URL for a remote page."
@@ -70,7 +74,7 @@ func advice(c config.Config, f model.Finding, target, detail string) *model.Advi
 	case "SEC_SECRET_PATTERN":
 		a.Expected = "No embedded credentials."
 		a.Verification = "Verify removal without printing credentials. Review rotation separately."
-	case "SEC_TEMP_CLEANUP", "SEC_COMMAND_EXAMPLE", "CLAUDE_EXTENSION":
+	case "SEC_TEST_DATA", "SEC_TEMP_CLEANUP", "SEC_COMMAND_EXAMPLE", "CLAUDE_EXTENSION":
 		a.Verification = "Review the context before changing an intentional construct."
 	}
 	return a

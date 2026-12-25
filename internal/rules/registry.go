@@ -48,6 +48,7 @@ func New(profile string) Registry {
 	add("CATALOG_SHADOW", "compatibility", "warning", trust, "Name shadows another scope.", "Check scope precedence.")
 	add("CATALOG_DUPLICATE_DESCRIPTION", "quality", "warning", best, "Repeated description.", "Distinguish activation contexts.")
 	add("REF_MISSING", "quality", "error", spec+"#file-references", "Missing local resource.", "Correct the path or supply the file.")
+	add("REF_EXTERNAL", "quality", "info", best, "Existing file outside the selected input.", "Include the shared file when distributing the skill.")
 	add("REF_ESCAPE", "security", "error", trust, "Unsafe path or symbolic link.", "Use a regular file inside the authorized root.")
 	add("REF_DYNAMIC", "quality", "info", best, "Dynamic path cannot be resolved.", "Verify expansions manually.")
 	add("RESOURCE_ORPHAN", "quality", "info", best, "No static path from instructions.", "Check indirect usage or link the resource.")
@@ -67,8 +68,9 @@ func New(profile string) Registry {
 		}
 		add("QUALITY_"+key, "quality", "warning", src, pair[0], pair[1])
 	}
+	add("SEC_TEST_DATA", "security", "info", trust, "Command in quoted test data.", "Check that the test treats the input as data.")
 	add("SEC_TEMP_CLEANUP", "security", "info", trust, "Temporary directory cleanup trap.", "Verify the target at trap execution.")
-	add("SEC_COMMAND_EXAMPLE", "security", "info", trust, "Command in a written prohibition.", "Keep the example separate from executable steps.")
+	add("SEC_COMMAND_EXAMPLE", "security", "info", trust, "Command in a documentation example or prohibition.", "Keep the example separate from executable steps.")
 	for k, msg := range map[string]string{"SECRET_PATTERN": "Potential credential [REDACTED].", "DYNAMIC_COMMAND": "Dynamic command expression.", "RISKY_COMMAND": "Potentially destructive command or remote execution.", "PRIVILEGE": "Elevated privileges requested."} {
 		tip := "Review intent and restrict execution privileges."
 		if k == "SECRET_PATTERN" {
