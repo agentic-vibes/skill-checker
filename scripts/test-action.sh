@@ -20,12 +20,14 @@ bash scripts/action.sh
 if CORRUPT=yes bash scripts/action.sh; then echo "Accepted corrupt archive"; exit 1; fi
 if VERSION=latest bash scripts/action.sh; then echo "Accepted floating version"; exit 1; fi
 
-# Keep only the test transport and native fixture available for the composite step.
-if [[ -n "${GITHUB_PATH:-}" && -n "${GITHUB_ENV:-}" ]]; then
+# Git Bash prepends its own curl to PATH on startup. Scope a Bash fixture
+# to the composite test step and install the local transport after startup.
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   fixture="$RUNNER_TEMP/skill-checker-fixture"
+  if [[ "$RUNNER_OS" == Windows ]]; then fixture=$(cygpath -u "$fixture"); fi
   mkdir -p "$fixture"
   cp "$work/curl" "$fixture/curl"
   cp -R "$ARCHIVES" "$fixture/artifacts"
-  echo "$fixture" >> "$GITHUB_PATH"
-  echo "ARCHIVES=$fixture/artifacts" >> "$GITHUB_ENV"
+  printf 'export ARCHIVES=%q\ncurl() { bash %q "$@"; }\n' "$fixture/artifacts" "$fixture/curl" > "$fixture/env.sh"
+  echo "shell_env=$fixture/env.sh" >> "$GITHUB_OUTPUT"
 fi

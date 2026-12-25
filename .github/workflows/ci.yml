@@ -42,9 +42,12 @@ jobs:
           staticcheck ./...
           go test ./internal/parser -fuzz=FuzzDocument -fuzztime=10s
           go test ./internal/checker -fuzz=FuzzPath -fuzztime=10s
-      - run: bash scripts/test-action.sh
+      - id: fixture
+        run: bash scripts/test-action.sh
       - name: Smoke test composite action with the verified local archive
         uses: ./
+        env:
+          BASH_ENV: ${{ steps.fixture.outputs.shell_env }}
         with:
           version: v0.1.0-beta.1
           path: testdata/good
