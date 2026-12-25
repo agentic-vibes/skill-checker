@@ -35,10 +35,20 @@ func TestBinary(t *testing.T) {
 	}
 	run(0, "--version")
 	run(0, "--help")
-	run(0, "rules", "list")
+	short := run(0, "rules", "list")
+	full := run(0, "rules", "list", "--verbose")
+	if len(short) >= len(full) || strings.Contains(short, "https://") || !strings.Contains(full, "https://") {
+		t.Fatal(short)
+	}
 	run(0, "rules", "explain", "SPEC_NAME")
 	run(2, "fix")
-	run(2, "check", ".")
+	var partial struct {
+		Complete bool
+		Reason   string
+	}
+	if json.Unmarshal([]byte(run(2, "check", ".")), &partial) != nil || partial.Complete || partial.Reason == "" {
+		t.Fatal(partial)
+	}
 	run(2, "check", "--mode", "skill", ".")
 	write := func(p, s string) {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, p)), 0755); err != nil {
@@ -66,6 +76,18 @@ func TestBinary(t *testing.T) {
 	key := "ghp_" + strings.Repeat("Z", 36)
 	data := "---\nname: good\ndescription: Review a change before merging.\n---\n" + key + "\n[doc](bad%0A%3A%3Aerror%3A%3A" + key + ".md)"
 	write("good/SKILL.md", data)
+	compact := run(1, "check", "good")
+	if compact != run(1, "check", "--format", "agent", "good") || strings.Contains(compact, key) || strings.Contains(compact, "::error::") {
+		t.Fatal(compact)
+	}
+	var agent struct {
+		Complete bool
+		Summary  model.Summary
+		Groups   []struct{ Severity, Status, Rule string }
+	}
+	if json.Unmarshal([]byte(compact), &agent) != nil || !agent.Complete || agent.Summary.Errors != 1 || agent.Summary.Warnings != 2 || len(agent.Groups) != 2 || agent.Groups[0].Severity != "error" || agent.Groups[0].Rule != "REF_ESCAPE" || agent.Groups[0].Status != "not_checked" {
+		t.Fatal(compact)
+	}
 	for _, format := range []string{"text", "github", "json"} {
 		out := run(1, "check", "--format", format, "good")
 		if strings.Contains(out, key) || strings.Contains(out, "::error::") || strings.Contains(out, root) {

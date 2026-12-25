@@ -1,5 +1,11 @@
 # Beta verification
 
+## Development build output comparison
+
+Using the [same seven catalog revisions and profiles](beta3-results.md), the development CLI checked 228 skills. For each catalog, expanding the compact groups reproduced the full JSON findings including multiplicity, rule, severity, status, message, suggestion, path, line, column and suppression reason. All 1,200 findings were accounted for. The compact format omits fingerprints and detailed metrics.
+
+An external measurement using tiktoken 0.12.0 with `o200k_base` counted 26,869 tokens for the compact reports, 42,591 for text and 155,625 for full JSON. AI Olympus used 3,738, 9,293 and 37,758 respectively. Counts include stdout only. The tokenizer is a measurement tool and adds no CLI dependency. Savings depend on repetition and the tokenizer.
+
 ## Beta 3 CLI comparison
 
 See [seven pinned catalogs](beta3-results.md) for before-and-after results, offline checks and known limitations.

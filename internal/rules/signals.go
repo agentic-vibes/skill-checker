@@ -18,7 +18,7 @@ type Signal struct {
 var signals = []Signal{
 	{"SEC_RISKY_COMMAND", regexp.MustCompile(`\b(rm\s+(?:(?:-f|--force)\s+)*(?:-[rfRF]*[rR][rfRF]*|--recursive)\s|(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b|git reset --hard)`)},
 	{"SEC_PRIVILEGE", regexp.MustCompile(`\b(?:sudo|doas)\s+`)},
-	{"QUALITY_SCRIPT_PIN", regexp.MustCompile(`\b(?:npm (?:i|install)(?: -g| --global)?|pip3? install|uvx)\s+((?:@[\w.-]+/)?\w[\w.-]*)(?:@latest)?(?:\s|$)|\bnpx\s+(?:@[\w.-]+/)?[\w.-]+@latest\b|\b(?:read -p|npm init$|git add -p)`)},
+	{"QUALITY_SCRIPT_PIN", regexp.MustCompile(`\b(?:npm (?:i|install)(?: -g| --global)?|pip3? install|uvx)\s+((?:@[\w.-]+/)?\w[\w.-]*)(?:@latest)?(?:\s|\x60|$)|\bnpx\s+(?:@[\w.-]+/)?[\w.-]+@latest\b|\b(?:read -p|npm init$|git add -p)`)},
 }
 
 func (s Signal) Check(line string, num int, emit model.Emit) {

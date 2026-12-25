@@ -17,14 +17,14 @@ const help = `skill-checker — offline Agent Skills validator
   skill-checker check [options] PATH...    SKILL.md, directory or collection
   skill-checker check --format json --fail-on warning skills/
   skill-checker check --config skill-checker.yaml --format github skills/
-  skill-checker rules list [--profile standard]
-  skill-checker rules explain SPEC_NAME
+  skill-checker rules list [--profile standard] [--verbose]
+  skill-checker rules explain [--verbose] SPEC_NAME
   skill-checker --version | --help
 
 Options before paths:
   --profile standard|claude-code|codex    default standard
   --config FILE                          explicit local policy
-  --format text|json|github               default text
+  --format agent|text|json|github         default agent (compact JSON)
   --fail-on error|warning                 default error
   --mode auto|skill                       require SKILL.md at root with skill
   --verbose                               show categories, sources and status
@@ -67,11 +67,11 @@ func Run(args []string, out, errOut io.Writer) (code int) {
 	profile := fs.String("profile", "", "")
 	var format, threshold, mode string
 	var verbose bool
+	fs.BoolVar(&verbose, "verbose", false, "")
 	if cmd == "check" {
-		fs.StringVar(&format, "format", "text", "")
+		fs.StringVar(&format, "format", "agent", "")
 		fs.StringVar(&threshold, "fail-on", "", "")
 		fs.StringVar(&mode, "mode", "auto", "")
-		fs.BoolVar(&verbose, "verbose", false, "")
 	}
 	if e := fs.Parse(args); e == flag.ErrHelp {
 		fmt.Fprint(out, help)
@@ -98,11 +98,19 @@ func Run(args []string, out, errOut io.Writer) (code int) {
 			if !ok {
 				return fail("Unknown rule.")
 			}
-			fmt.Fprintf(out, "%s %s %s %s %s %s\n", r.ID, r.Category, r.Severity, report.Clean(r.Message), r.Suggestion, r.Source)
+			if !verbose {
+				fmt.Fprintf(out, "%s %s %s", report.Clean(r.ID), r.Severity, report.Clean(r.Message))
+				if cmd == "rules explain" {
+					fmt.Fprint(out, " ", report.Clean(r.Suggestion))
+				}
+				fmt.Fprintln(out)
+				continue
+			}
+			fmt.Fprintf(out, "%s %s %s %s %s %s\n", report.Clean(r.ID), r.Category, r.Severity, report.Clean(r.Message), report.Clean(r.Suggestion), r.Source)
 		}
 		return 0
 	}
-	if fs.NArg() == 0 || format != "json" && format != "github" && format != "text" || mode != "auto" && mode != "skill" {
+	if fs.NArg() == 0 || format != "agent" && format != "json" && format != "github" && format != "text" || mode != "auto" && mode != "skill" {
 		return fail(help)
 	}
 	r := checker.Check(c, *file, fs.Args(), mode == "skill")

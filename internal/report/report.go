@@ -40,6 +40,9 @@ func Write(w io.Writer, r model.Report, format string, verbose bool) error {
 		f.Reason = Clean(f.Reason)
 		f.ID = Clean(f.ID)
 	}
+	if format == "agent" {
+		return writeAgent(w, r, verbose)
+	}
 	safe := map[string]model.Metrics{}
 	for _, p := range slices.Sorted(maps.Keys(r.Skills)) {
 		key := Clean(p)

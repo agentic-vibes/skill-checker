@@ -90,15 +90,31 @@ go build -o skill-checker ./cmd/skill-checker
 ./skill-checker --version
 ```
 
+## Output for AI agents
+
+Build from `main` for the **0.1.0-beta.4-dev** CLI. Its default `check` output is compact JSON. The published beta 3 packages still default to text.
+
+```sh
+./skill-checker check --format agent testdata/good
+```
+
+```json
+{"complete":true,"summary":{"skills":1,"errors":0,"warnings":0,"info":0,"suppressed":0}}
+```
+
+Check `complete` first. An incomplete report includes a `reason`. When findings exist, `groups` lists errors first, then warnings and info. Each group gives the rule, status and suggested fix once. Each entry in `matches` maps a message to `files`, where each path has rows of `[line, column]`. Zero means unknown. A third value gives the suppression reason when present. Repeated rows represent separate findings.
+
+Use `--verbose` for categories and sources, `--format json` for fingerprints and token metrics, `--format text` for the previous display or `--format github` for annotations. The composite action retains GitHub annotations by default.
+
 ## Configuration
 
 **Upgrading from beta 2?** Existing suppressions require a [finding fingerprint](docs/configuration.md#migrating-exceptions-from-beta-2).
 
-No configuration file is required. The default `standard` profile checks the six portable frontmatter fields and reports findings as text. Use `--config` to load a local YAML policy for shared resources, custom rules or exceptions.
+No configuration file is required. The default `standard` profile checks the six portable frontmatter fields. Use `--config` to load a local YAML policy for shared resources, custom rules or exceptions.
 
 ## Quick start
 
-Confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.3`. From your project root, check a catalog by pointing the CLI at its directory.
+For the GitHub release, confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.3`. From your project root, check a catalog by pointing the CLI at its directory.
 
 ```sh
 skill-checker check skills/
@@ -146,6 +162,8 @@ skill-checker --help
 - [Architecture and development guidelines](AGENTS.md)
 
 ## Testing
+
+The [offline regression fixtures](testdata/regressions/README.md) include failing and corrected skills from seven catalog scenarios.
 
 ```sh
 go test ./...

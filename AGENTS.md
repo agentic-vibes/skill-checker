@@ -11,6 +11,14 @@ fail incomplete scans with 2 and sort results. Document changes to flags, JSON, 
 and dependencies. Add positive and negative behavior tests per rule and run gofmt,
 go vet ./..., go test -race ./... and the built CLI before handing off.
 
+## Bug fixes
+
+Every bug fix must include a regression test or another automated test that
+demonstrates the defect and verifies the correction. Reproduce the failure
+before the fix, run the test after the fix and keep it in the suite. For CLI
+regressions, check the exact finding and exit code. Use small offline examples
+such as the red and green pairs in testdata/regressions.
+
 ## v0.1 plan
 1. Exercise version, rule discovery and strict frontmatter on a single skill.
 2. Walk bounded catalogs, check local graphs, profiles and declarative policies.

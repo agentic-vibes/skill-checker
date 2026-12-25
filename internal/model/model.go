@@ -1,6 +1,6 @@
 package model
 
-const Version = "0.1.0-beta.3"
+const Version = "0.1.0-beta.4-dev"
 
 type Rule struct {
 	ID         string `json:"id"`
