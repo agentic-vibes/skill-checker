@@ -244,36 +244,6 @@ func (g *graph) manifest(dir string) {
 	g.queue = append(g.queue, document{p, dir, rules.Codex(data, g.s.emit(p)), 1})
 }
 
-func (g graph) orphans(dir string, depth int) {
-	if g.s.c.Skip(filepath.ToSlash(dir)) {
-		return
-	}
-	entries, e := g.s.tree.EntriesAt(dir, depth)
-	if errors.Is(e, os.ErrNotExist) {
-		return
-	}
-	if e != nil {
-		if errors.Is(e, discovery.ErrUnsafe) {
-			g.s.unsafe(dir)
-		}
-		g.s.fail("Resource directory unreadable or limit reached.")
-		return
-	}
-	for _, v := range entries {
-		p := filepath.Join(dir, v.Name())
-		if g.s.c.Skip(filepath.ToSlash(p)) || strings.HasPrefix(strings.ToLower(v.Name()), ".env") {
-			continue
-		}
-		if v.Type()&os.ModeSymlink != 0 {
-			g.s.unsafe(p)
-		} else if v.IsDir() {
-			g.orphans(p, depth+1)
-		} else if !g.seen[p] {
-			g.s.orphanCandidates = append(g.s.orphanCandidates, p)
-		}
-	}
-}
-
 // Another skill in the same input can use the resource even when its
 // owner never references it. Wait until discovery has visited all skills.
 func (s *scan) reportOrphans() {

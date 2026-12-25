@@ -1,6 +1,6 @@
 package model
 
-const Version = "0.1.0-beta.4-dev"
+const Version = "0.1.0-beta.4"
 
 type Rule struct {
 	ID         string `json:"id"`
@@ -10,7 +10,21 @@ type Rule struct {
 	Suggestion string `json:"suggestion"`
 	Source     string `json:"source"`
 }
+
+// Advice is populated only for detailed agent requests. The full JSON and
+// suppression schemas are independent of these optional search results.
+type Advice struct {
+	Actual       string   `json:"actual"`
+	Expected     string   `json:"expected"`
+	Candidates   []string `json:"candidates"`
+	RelatedTests []string `json:"relatedTests"`
+	Fix          string   `json:"fix"`
+	Confidence   string   `json:"confidence"`
+	Verification string   `json:"verification"`
+}
+
 type Finding struct {
+	Advice *Advice `json:"-"`
 	Rule
 	Path        string `json:"path"`
 	Line        int    `json:"line,omitempty"`

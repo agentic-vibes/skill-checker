@@ -18,6 +18,8 @@ import (
 )
 
 type scan struct {
+	inspect          bool
+	selector         string
 	depths           map[string][]depthSample
 	imported         map[string]bool
 	sources          map[string][32]byte
@@ -38,7 +40,16 @@ type scan struct {
 }
 
 func Check(c config.Config, file string, paths []string, single bool) model.Report {
-	s := scan{emitted: map[model.Finding]bool{}, c: c, names: map[string]int{}, descriptions: map[string]bool{}}
+	return analyze(c, file, paths, single, false, "")
+}
+
+// Inspect performs the same scan with bounded local evidence for matching findings.
+func Inspect(c config.Config, file string, paths []string, single bool, selector string) model.Report {
+	return analyze(c, file, paths, single, true, selector)
+}
+
+func analyze(c config.Config, file string, paths []string, single, inspect bool, selector string) model.Report {
+	s := scan{inspect: inspect, selector: selector, emitted: map[model.Finding]bool{}, c: c, names: map[string]int{}, descriptions: map[string]bool{}}
 	s.r = model.Report{SchemaVersion: 1, ToolVersion: model.Version, Complete: true, Profiles: []string{c.Profile}, Findings: []model.Finding{}, Skills: map[string]model.Metrics{}}
 	s.r.Metrics.Method = "estimated: ceil(unicode-code-points/4)"
 	for k := range c.Aliases {
@@ -118,6 +129,9 @@ func (s *scan) emitTarget(p, target string) model.Emit {
 			return
 		}
 		s.emitted[f] = true
+		if s.inspect && strings.HasPrefix(f.Fingerprint, s.selector) {
+			f.Advice = advice(s.c, f, target, detail)
+		}
 		s.r.Findings = append(s.r.Findings, f)
 	}
 }
@@ -189,20 +203,46 @@ func (s *scan) input(file, p string, single bool) {
 		rel = filepath.Dir(rel)
 		single = true
 	}
+	start := len(s.r.Findings)
 	count := s.r.Summary.Skills
-	if e = s.tree.Discover(rel, 0, single, s.skill, s.unsafe); e != nil {
+	var rootEntries []os.DirEntry
+	missing := func(dir string, entries []os.DirEntry) {
+		if dir == rel {
+			rootEntries = entries
+			return
+		}
+		s.missingEntry(dir, entries)
+	}
+	if e = s.tree.Discover(rel, 0, single, s.skill, s.unsafe, missing); e != nil {
 		s.fail("Directory unreadable or discovery limit exceeded.")
+	}
+	if count == s.r.Summary.Skills && rootEntries != nil {
+		s.missingEntry(rel, rootEntries)
 	}
 	s.reportDepths()
 	s.reportCycles()
 	s.reportOrphans()
+	if s.inspect && s.r.Complete {
+		s.enrich(s.r.Findings[start:])
+	}
 	if count == s.r.Summary.Skills {
 		s.fail("No skills found in input. Expected SKILL.md.")
 	}
 }
 
-func (s *scan) skill(p string) {
+func (s *scan) skill(p string, entries []os.DirEntry) {
 	emit := s.emit(p)
+	for _, entry := range entries {
+		if !strings.EqualFold(entry.Name(), "SKILL.md") {
+			continue
+		}
+		if entry.Name() != filepath.Base(p) {
+			s.emit(filepath.Join(filepath.Dir(p), entry.Name()))("SPEC_FILE", 0, 0, "Duplicate skill entry.")
+		} else if entry.IsDir() {
+			emit("SPEC_FILE", 0, 0, "SKILL.md is a directory.")
+			return
+		}
+	}
 	if filepath.Base(p) != "SKILL.md" {
 		emit("SPEC_FILE", 0, 0, "")
 	}
@@ -223,7 +263,12 @@ func (s *scan) skill(p string) {
 	if len(d.Header) > 65536+8 {
 		s.fail("Frontmatter exceeds 64 KiB.")
 	}
-	name, desc := rules.Spec(d, filepath.Base(filepath.Join(s.tree.Name(), dir)), s.c.Profile, emit)
+	folder := filepath.Base(filepath.Join(s.tree.Name(), dir))
+	start := len(s.r.Findings)
+	name, desc := rules.Spec(d, folder, s.c.Profile, emit)
+	if s.inspect {
+		s.metadataEvidence(d, start, folder)
+	}
 	if name != "" {
 		if scope, found := s.names[name]; found {
 			id := "CATALOG_DUPLICATE_NAME"
@@ -266,9 +311,7 @@ func (s *scan) skill(p string) {
 		g.manifest(dir)
 	}
 	g.walk()
-	for _, sub := range []string{"scripts", "assets", "references"} {
-		g.orphans(filepath.Join(dir, sub), 1)
-	}
+	g.layout(dir, entries, 0, false)
 	m.Total = m.Metadata + m.Body + m.Resources
 	key := s.path(p)
 	if _, exists := s.r.Skills[key]; exists {

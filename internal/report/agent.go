@@ -16,8 +16,6 @@ type agentGroup struct {
 	Status   string       `json:"status"`
 	Matches  []agentMatch `json:"matches"`
 	Fix      string       `json:"fix"`
-	Category string       `json:"category,omitempty"`
-	Source   string       `json:"source,omitempty"`
 }
 
 type agentMatch struct {
@@ -33,10 +31,18 @@ type agentReport struct {
 	Groups   []agentGroup  `json:"groups,omitempty"`
 }
 
-func writeAgent(w io.Writer, r model.Report, verbose bool) error {
+var severityRank = map[string]int{"error": 0, "warning": 1, "info": 2}
+
+func shortID(fp string) string { return fp[:min(len(fp), 8)] }
+
+func writeAgent(w io.Writer, r model.Report) error {
+	counts := map[string]int{}
+	for _, f := range r.Findings {
+		counts[shortID(f.Fingerprint)]++
+	}
 	out := agentReport{Complete: r.Complete, Reason: Clean(r.Reason), Summary: r.Summary}
 	if len(r.Findings) > 0 {
-		out.Columns = []string{"line", "column"}
+		out.Columns = []string{"line", "column", "fingerprint"}
 		if r.Summary.Suppressed > 0 {
 			out.Columns = append(out.Columns, "suppressionReason?")
 		}
@@ -55,10 +61,6 @@ func writeAgent(w io.Writer, r model.Report, verbose bool) error {
 			idx = groupIndex{len(out.Groups), map[string]int{}}
 			indices[k] = idx
 			g := agentGroup{Rule: f.ID, Severity: f.Severity, Status: f.Status, Fix: Clean(f.Suggestion)}
-			if verbose {
-				g.Category = f.Category
-				g.Source = Clean(f.Source)
-			}
 			out.Groups = append(out.Groups, g)
 		}
 		group := &out.Groups[idx.group]
@@ -69,14 +71,18 @@ func writeAgent(w io.Writer, r model.Report, verbose bool) error {
 			group.Matches = append(group.Matches, agentMatch{Message: f.Message, Files: map[string][][]any{}})
 		}
 		files := group.Matches[i].Files
-		row := []any{f.Line, f.Column}
+		id := shortID(f.Fingerprint)
+		if counts[id] > 1 {
+			id = f.Fingerprint
+		}
+		row := []any{f.Line, f.Column, id}
 		if f.Reason != "" {
 			row = append(row, f.Reason)
 		}
 		files[f.Path] = append(files[f.Path], row)
 	}
 	// Show blocking findings before lower-priority groups in truncated contexts.
-	rank := map[string]int{"error": 0, "warning": 1, "info": 2}
-	slices.SortStableFunc(out.Groups, func(a, b agentGroup) int { return rank[a.Severity] - rank[b.Severity] })
+
+	slices.SortStableFunc(out.Groups, func(a, b agentGroup) int { return severityRank[a.Severity] - severityRank[b.Severity] })
 	return json.NewEncoder(w).Encode(out)
 }

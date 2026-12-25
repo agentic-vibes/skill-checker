@@ -1,6 +1,22 @@
 # Beta verification
 
-## Development build output comparison
+## Beta 4 CLI verification
+
+Tested the Darwin arm64 archive on a disposable checkout of [AI Olympus 4db640e](https://github.com/pekral/ai-olympus/tree/4db640e4f7afd666c1c70cc5598cd564c4014833). Copy [pilot.yaml](pilot.yaml) to that checkout as policy.yaml and run from its root.
+
+```sh
+skill-checker check --config policy.yaml --profile claude-code skills
+skill-checker explain --config policy.yaml --profile claude-code 79d50f08 skills
+skill-checker check --config policy.yaml --profile claude-code --verbose skills
+```
+
+The initial scan covered 83 skills and returned 1 error, 151 warnings, 106 informational findings and 1 suppression. Short and full fingerprints produced the same explanation as the verbose report. It identified the local reference at skills/code-review-github/SKILL.md line 16, the matching helper under commands/_shared/code-review-github and the assertion at tests/Installer/InlineReviewCommentsTest.php line 402.
+
+Replacing the reference in both files with `<commands>/_shared/code-review-github/post-inline-review.sh` in the disposable copy reduced errors to zero. The other counts were unchanged, the scan returned 0 and the previous fingerprint returned 2. This was a static CLI check. The consumer's PHP tests were not run.
+
+Using tiktoken 0.12.0 with `o200k_base`, stdout took 5,417 tokens in compact mode, 9,293 in text mode, 37,734 in full JSON, 55,356 in verbose mode and 210 for the single explanation. Prefer compact output followed by targeted explanations.
+
+## Earlier development build output comparison
 
 Using the [same seven catalog revisions and profiles](beta3-results.md), the development CLI checked 228 skills. For each catalog, expanding the compact groups reproduced the full JSON findings including multiplicity, rule, severity, status, message, suggestion, path, line, column and suppression reason. All 1,200 findings were accounted for. The compact format omits fingerprints and detailed metrics.
 

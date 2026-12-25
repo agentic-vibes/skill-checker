@@ -84,6 +84,9 @@ func TestRuleCatalog(t *testing.T) {
 		{"REF_DYNAMIC", valid + "[a]($HOME/file)"},
 		{"REF_CYCLE", valid + "[again](SKILL.md)"},
 		{"REF_DEPTH", valid + "[a](a.md)"},
+		{"LAYOUT_ENTRY", valid},
+		{"LAYOUT_NESTED", valid},
+		{"LAYOUT_RESOURCE", valid},
 		{"RESOURCE_ORPHAN", valid},
 		{"CATALOG_DUPLICATE_NAME", valid},
 		{"CATALOG_SHADOW", valid},
@@ -110,6 +113,12 @@ func TestRuleCatalog(t *testing.T) {
 			case "SEC_TEMP_CLEANUP":
 				put(t, root, "good/clean.sh", `tmp=$(mktemp -d)
 trap "rm -rf '$tmp'" EXIT`)
+			case "LAYOUT_ENTRY":
+				put(t, root, "missing/scripts/check.sh", "")
+			case "LAYOUT_NESTED":
+				put(t, root, "good/sub/SKILL.md", valid)
+			case "LAYOUT_RESOURCE":
+				put(t, root, "good/assets", "")
 			case "RESOURCE_ORPHAN":
 				put(t, root, "good/assets/orphan", "data")
 			case "REF_DEPTH":
@@ -148,7 +157,7 @@ func TestReferences(t *testing.T) {
 	put(t, d, "good/nested/SKILL.md", "invalid")
 	put(t, d, "node_modules/other/SKILL.md", "invalid")
 	r := Check(conf(t, ""), "", []string{d}, false)
-	if !r.Complete || r.Summary.Skills != 1 || r.Metrics.Remote != 1 || len(r.Findings) != 1 || r.Findings[0].Line != 11 || r.Findings[0].ID != "REF_MISSING" {
+	if !r.Complete || r.Summary.Skills != 1 || r.Metrics.Remote != 1 || !slices.Equal(ids(r), []string{"REF_MISSING", "LAYOUT_NESTED"}) || r.Findings[0].Line != 11 {
 		t.Fatal(p, r)
 	}
 }

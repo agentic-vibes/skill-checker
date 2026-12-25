@@ -32,6 +32,9 @@ func property(s string) string {
 }
 
 func Write(w io.Writer, r model.Report, format string, verbose bool) error {
+	if format == "agent" && verbose {
+		return writeDetails(w, r)
+	}
 	r.Findings = slices.Clone(r.Findings)
 	for i := range r.Findings {
 		f := &r.Findings[i]
@@ -41,7 +44,7 @@ func Write(w io.Writer, r model.Report, format string, verbose bool) error {
 		f.ID = Clean(f.ID)
 	}
 	if format == "agent" {
-		return writeAgent(w, r, verbose)
+		return writeAgent(w, r)
 	}
 	safe := map[string]model.Metrics{}
 	for _, p := range slices.Sorted(maps.Keys(r.Skills)) {

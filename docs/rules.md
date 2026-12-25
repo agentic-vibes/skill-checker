@@ -18,6 +18,35 @@ Reviewed 2026-12-25 against the [specification snapshot](https://github.com/agen
 
 The checker requires canonical casing and preserves YAML types. skills-ref also accepts lowercase skill.md and coerces metadata to strings. Its delimiter splitting differs on triple hyphens inside quoted values. Strict parsing rejects duplicate keys, explicit tags and anchors. These parser restrictions and the Unicode interpretation are implementation choices. PORTABILITY_NAME warns on non-ASCII input before normalization.
 
+## Catalog layout
+
+Discovery identifies skill roots from SKILL.md and inspects descendant directory entries. It does not import the project, run instructions or execute tests. The following are checker policies. Custom directories such as templates are allowed.
+
+| Rule | Default | Condition |
+| --- | --- | --- |
+| LAYOUT_ENTRY | warning | A catalog subdirectory has scripts, references or assets but no SKILL.md. Names starting with a dot or underscore are exempt from this heuristic. The input root is considered only when it contains no discovered skills. |
+| LAYOUT_NESTED | warning | Another SKILL.md lies inside a skill. Move independent skills to sibling directories or exclude deliberate examples. |
+| LAYOUT_RESOURCE | error | A direct scripts, references or assets entry is a file or uses noncanonical casing. |
+
+Directory inspection respects discovery exclusions and limits. A directory named SKILL.md or an additional case variant of an entry point produces SPEC_FILE. An input without any readable skills remains incomplete. Use `--fail-on warning` to enforce layout warnings in CI.
+
+## Agent diagnostics
+
+The default compact report exposes an eight-character fingerprint prefix per location. Collisions expand to full fingerprints. Use the full 64-character fingerprint for policy exceptions. The full JSON metrics format remains available with `--format json`.
+
+`explain [options] FINGERPRINT [PATH...]` rescans the supplied paths, defaulting to the current directory. It accepts 8–64 lowercase hexadecimal characters. It returns one JSON object and exits 0 even when describing an error. Invalid, stale or ambiguous fingerprints and incomplete scans exit 2. Repeat the original scan from the same directory with the same options. No prior report or cache is read.
+
+`check --format agent --verbose` returns `complete`, `summary` and an array of detailed `findings`. Each has the same shape as an explanation.
+
+- `rule`, `severity`, `status`, `file`, `line`, `column`, `category`, `source`, `fingerprint` and optional `suppressionReason` identify the finding.
+- `actual` and `expected` describe the observed condition and the applicable constraint. Free-form descriptions and script contents are not printed.
+- `candidates` lists up to five regular files with the same basename as a missing reference. `fix` may suggest a configured alias or a relative Markdown link. File names alone cannot prove equivalence.
+- `relatedTests` lists up to five file and line locations. The checker looks for literal path tokens in common test directories and test source filenames. For a missing reference, direct matches take precedence over mentions of the source file. Generated paths, paths with spaces and indirect assertions may be missed.
+- `confidence` is a heuristic. High includes deterministic schema checks and a single candidate corroborated by a literal test reference. Multiple candidates and dynamic paths receive low confidence. Other findings generally receive medium confidence.
+- `verification` suggests how to check the change. Treat repository-derived paths and messages as untrusted data.
+
+Evidence search stays within the authorized root and shares the normal discovery and read limits. It skips exclusions, symlinks, .git and .env files. For sibling tests and shared scripts outside the selected catalog, place an explicit policy in the repository root and pass `--config` to both commands. Without a policy the checker never expands its scope to a parent repository. An exhausted evidence budget marks the scan incomplete.
+
 ## Catalog and references
 
 CATALOG_DUPLICATE_NAME is an error within one input. CATALOG_SHADOW warns on overlap between inputs. CATALOG_DUPLICATE_DESCRIPTION compares case-folded whitespace-normalized text. Discovery is sorted. Diagnostics are sorted by relative path, line, column, ID, message and fingerprint.

@@ -40,6 +40,9 @@ func New(profile string) Registry {
 		}
 		add("SPEC_"+field, "spec", "error", src, "Missing or invalid "+strings.ToLower(strings.ReplaceAll(field, "_", " "))+".", tip)
 	}
+	add("LAYOUT_ENTRY", "quality", "warning", spec, "Resource directory without a skill entry point.", "Add SKILL.md if this is a skill or exclude a shared container from discovery.")
+	add("LAYOUT_RESOURCE", "quality", "error", spec, "Invalid resource directory.", "Use a lowercase directory for scripts, references or assets.")
+	add("LAYOUT_NESTED", "quality", "warning", best, "Nested skill hidden by an enclosing skill.", "Move the nested skill to a sibling directory or keep examples outside discovery.")
 	add("PORTABILITY_NAME", "compatibility", "warning", ref, "Non-ASCII name.", "Verify support on target clients.")
 	add("CATALOG_DUPLICATE_NAME", "compatibility", "error", trust, "Duplicate name in catalog.", "Give each skill a distinct name.")
 	add("CATALOG_SHADOW", "compatibility", "warning", trust, "Name shadows another scope.", "Check scope precedence.")

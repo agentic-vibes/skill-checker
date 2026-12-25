@@ -3,7 +3,7 @@
 [![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
 ![CI](https://github.com/agentic-vibes/skill-checker/workflows/CI/badge.svg)
 
-Skill Checker is a read-only CLI for developers who maintain Agent Skills. It checks `SKILL.md` metadata, follows local references and flags duplicate skill names before you share a catalog or run it in CI. Checks run offline without executing scripts or calling a model.
+Skill Checker is a read-only static analyzer for Agent Skills. It checks catalog structure, validates `SKILL.md` metadata, follows local references and flags duplicate names. Checks run offline without executing scripts or calling a model.
 
 ## Install with a package manager
 
@@ -92,7 +92,7 @@ go build -o skill-checker ./cmd/skill-checker
 
 ## Output for AI agents
 
-Build from `main` for the **0.1.0-beta.4-dev** CLI. Its default `check` output is compact JSON. The published beta 3 packages still default to text.
+Build from `main` for the **0.1.0-beta.4** CLI. Its default `check` output is compact JSON. The published beta 3 packages still default to text.
 
 ```sh
 ./skill-checker check --format agent testdata/good
@@ -102,9 +102,21 @@ Build from `main` for the **0.1.0-beta.4-dev** CLI. Its default `check` output i
 {"complete":true,"summary":{"skills":1,"errors":0,"warnings":0,"info":0,"suppressed":0}}
 ```
 
-Check `complete` first. An incomplete report includes a `reason`. When findings exist, `groups` lists errors first, then warnings and info. Each group gives the rule, status and suggested fix once. Each entry in `matches` maps a message to `files`, where each path has rows of `[line, column]`. Zero means unknown. A third value gives the suppression reason when present. Repeated rows represent separate findings.
+Check `complete` first. An incomplete report includes a `reason`. The compact report groups findings by rule and status, with errors first. Each message maps file paths to rows of `[line, column, fingerprint]`. Zero means an unknown position. Suppressed findings include the reason as a fourth value.
 
-Use `--verbose` for categories and sources, `--format json` for fingerprints and token metrics, `--format text` for the previous display or `--format github` for annotations. The composite action retains GitHub annotations by default.
+### Explain a finding
+
+Start with the compact report. Pass a fingerprint from a row to `explain` for one diagnosis. Use the same input paths, profile, mode and configuration. If you omit the paths, `explain` scans the current directory. These examples assume a catalog under `skills/` and use an illustrative fingerprint.
+
+```sh
+skill-checker check skills/
+skill-checker explain 79d50f08 skills/
+skill-checker check --format agent --verbose skills/
+```
+
+The explanation includes the observed and expected state, candidate files, related test locations, a suggested fix, confidence, a verification step and the full fingerprint. Review the evidence before editing. Rerun the same check and the relevant project tests after the change. The CLI never applies fixes.
+
+Use `--verbose` for detailed findings across the entire scan, `--format json` for the full metrics report, `--format text` for the previous display or `--format github` for annotations. The composite action retains GitHub annotations by default. See [diagnostic fields and search limits](docs/rules.md#agent-diagnostics).
 
 ## Configuration
 
@@ -132,7 +144,7 @@ Expect one skill, zero findings and an exit code of `0`. To inspect the structur
 skill-checker check --format json testdata/good/SKILL.md
 ```
 
-Discovery stops at each skill boundary. Each additional path starts a separate scope.
+A nested `SKILL.md` triggers a layout warning and stays outside the independent skill count. Each additional input path starts a separate scope.
 
 ## What it does
 
@@ -142,9 +154,9 @@ Use `--format github` for workflow annotations or `--format json` for a machine-
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | The scan completed below the failure threshold. |
+| `0` | The scan completed below the failure threshold or `explain` found one match. |
 | `1` | The scan found an error. With `--fail-on warning`, warnings also trigger this exit code. |
-| `2` | The input or configuration was invalid, the scan was incomplete, or an internal error occurred. |
+| `2` | The input or configuration was invalid, the scan was incomplete, the fingerprint was missing or ambiguous, or an internal error occurred. |
 
 Token counts are estimates. Review security warnings in context, since documented examples can trigger them. Static checks cannot predict whether an agent will activate a skill or use it safely.
 

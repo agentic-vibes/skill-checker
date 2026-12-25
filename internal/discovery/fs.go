@@ -95,7 +95,7 @@ func (t Tree) EntriesAt(dir string, depth int) ([]os.DirEntry, error) {
 	return list, nil
 }
 
-func (t Tree) Discover(dir string, depth int, single bool, skill func(string), unsafe func(string)) error {
+func (t Tree) Discover(dir string, depth int, single bool, skill func(string, []os.DirEntry), unsafe func(string), missing func(string, []os.DirEntry)) error {
 	list, e := t.EntriesAt(dir, depth)
 	if e != nil {
 		return e
@@ -110,13 +110,14 @@ func (t Tree) Discover(dir string, depth int, single bool, skill func(string), u
 		}
 	}
 	if found != "" {
-		skill(filepath.Join(dir, found))
+		skill(filepath.Join(dir, found), list)
 		return nil
 	}
 	if single {
-		skill(filepath.Join(dir, "SKILL.md"))
+		skill(filepath.Join(dir, "SKILL.md"), list)
 		return nil
 	}
+	missing(dir, list)
 	for _, v := range list {
 		p := filepath.Join(dir, v.Name())
 		if t.Config.Skip(filepath.ToSlash(p)) || strings.HasPrefix(strings.ToLower(v.Name()), ".env") {
@@ -127,7 +128,7 @@ func (t Tree) Discover(dir string, depth int, single bool, skill func(string), u
 			continue
 		}
 		if v.IsDir() {
-			if e = t.Discover(p, depth+1, false, skill, unsafe); e != nil {
+			if e = t.Discover(p, depth+1, false, skill, unsafe, missing); e != nil {
 				return e
 			}
 		}
