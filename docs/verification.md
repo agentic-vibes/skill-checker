@@ -1,5 +1,9 @@
 # Beta verification
 
+## Beta 7 CLI verification
+
+See the [beta 6 and beta 7 comparison](beta7-results.md) for the repeated CLI runs and the separate shared instruction policy.
+
 ## Beta 6 CLI verification
 
 See the [beta 5 and beta 6 comparison](beta6-results.md) for all 83 AI Olympus skills, the isolated path correction and a second run on 100 pinned public skills.

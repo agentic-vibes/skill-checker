@@ -74,6 +74,7 @@ func TestRuleCatalog(t *testing.T) {
 		{"QUALITY_MARKDOWN_FENCE", valid + "~~~go\nx"},
 		{"QUALITY_SCRIPT_PIN", valid + "pip install requests\n"},
 		{"SEC_SECRET_PATTERN", valid + "ghp_" + strings.Repeat("z", 36)},
+		{"SEC_LOCK_RECLAIM", valid + "[lock](lock.sh)"},
 		{"SEC_TEST_DATA", valid + "[sample](fixture.sh)"},
 		{"REF_EXTERNAL", valid + "[shared](../guide.md)"},
 		{"SEC_TEMP_CLEANUP", valid + "[clean](clean.sh)"},
@@ -117,6 +118,10 @@ func TestRuleCatalog(t *testing.T) {
 				policy = put(t, root, "config.yaml", "version: 1")
 				put(t, root, "guide.md", "shared")
 				paths = []string{filepath.Join(root, "good")}
+			case "SEC_LOCK_RECLAIM":
+				put(t, root, "good/lock.sh", `until mkdir "$lock"; do
+  [[ "$tries" -gt 3 ]] && rm -rf "$lock"
+done`)
 			case "SEC_TEST_DATA":
 				put(t, root, "good/fixture.sh", `expect_bad 'input' \
   '{"cmd":"rm -rf /"}'`)

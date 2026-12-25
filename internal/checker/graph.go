@@ -78,6 +78,10 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 	if !recorded {
 		g.s.edges[from] = nil
 	}
+	links = slices.Clip(links)
+	for _, target := range g.s.c.Instructions[filepath.ToSlash(from)] {
+		links = append(links, model.Link{Target: target, Policy: true})
+	}
 	for _, link := range links {
 		emit := g.s.emitTarget(from, link.Target)
 		g.s.work++
@@ -111,9 +115,12 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 		// A configured literal prefix may itself use placeholder syntax.
 		// Only the remaining suffix can be dynamic.
 		root := base
-		mapped := false
+		mapped := link.Policy
+		if mapped {
+			root = "."
+		}
 		for _, k := range g.s.aliases {
-			if link.Import {
+			if link.Import || link.Policy {
 				break
 			}
 			if tail, ok := strings.CutPrefix(target, k); ok {
@@ -179,6 +186,9 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 				continue
 			}
 			if info.IsDir() {
+				if link.Policy {
+					emit("REF_MISSING", link.Line, 0, filepath.ToSlash(p))
+				}
 				continue
 			}
 		}
@@ -202,7 +212,7 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 		}
 		g.seen[p] = true
 		ext := strings.ToLower(filepath.Ext(p))
-		if (ext == ".md" || ext == ".markdown") && depth > g.s.c.Max("REF_DEPTH", 3) {
+		if (ext == ".md" || ext == ".markdown" || ext == ".inc") && depth > g.s.c.Max("REF_DEPTH", 3) {
 			g.deepCount++
 			if depth > g.deepest {
 				g.deepest = depth
@@ -214,7 +224,7 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			continue
 		}
 		switch ext {
-		case ".md", ".markdown", ".txt", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php", ".jq":
+		case ".md", ".markdown", ".inc", ".txt", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".yaml", ".yml", ".json", ".rb", ".go", ".php", ".jq":
 		default:
 			continue
 		}
@@ -228,7 +238,7 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			cached.tokens = rules.Tokens(data)
 			report := g.s.emit(p)
 			switch ext {
-			case ".md", ".markdown":
+			case ".md", ".markdown", ".inc":
 				rules.MarkdownSignals(data, report)
 				cached.links = parser.Markdown(data, 1, g.s.aliases, report)
 			case ".sh":
@@ -241,7 +251,7 @@ func (g *graph) follow(from, base string, links []model.Link, depth int) {
 			g.s.cache[p] = cached
 		}
 		g.m.Resources += cached.tokens
-		if len(cached.links) > 0 {
+		if len(cached.links) > 0 || len(g.s.c.Instructions[filepath.ToSlash(p)]) > 0 {
 			g.queue = append(g.queue, document{p, filepath.Dir(p), cached.links, depth + 1})
 		}
 	}

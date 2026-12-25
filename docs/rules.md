@@ -61,6 +61,8 @@ RESOURCE_ORPHAN is informational. A file under scripts, references or assets cou
 
 In a references directory, a bare sibling Markdown filename in inline code can establish reachability. Missing sibling hints do not produce errors and hints do not add cycle edges. The literal prefix `<this skill's directory>/` also introduces a skill-relative resource.
 
+Reachable `.inc` documents use Markdown links, signals and aliases. [Explicit instruction links](configuration.md#shared-instruction-files-beta-7) can supply dynamic edges.
+
 Script scanning follows a limited set of literal local paths. Examples include sibling Python modules, PHP includes based on `__DIR__`, JavaScript and TypeScript relative imports with explicit extensions, and shell sources based on `BASH_SOURCE[0]` or a recognized script directory assignment. Shell hints include quoted PHP, Python, jq and shell filenames under a recognized script directory. PHP hints include `__DIR__` concatenations with script and PHP fixture names. The checker follows jq include and import statements in jq files and selected single-line Python and shell calls with a local -L argument. Names like HERE in Python are heuristic. Existing matches contribute to resource costs and security checks. Imports stay relative to the importing file and bypass Markdown aliases. Module cycles do not generate REF_CYCLE. Missing import hints alone never trigger REF_MISSING. The checker does not run code or resolve package installations. Multiline imports, computed paths and ambiguous module names can lead to missed or mistaken matches.
 
 ## Advisory checks
@@ -69,13 +71,16 @@ Script scanning follows a limited set of literal local paths. Examples include s
 
 Token counts are **estimated** as the ceiling of Unicode code points divided by four for each measured segment. Frontmatter includes delimiters, the body starts on the next line, and both use normalized LF. Each skill counts a reachable text file once. Catalog totals sum per-skill costs, including shared resources for each consumer. These values depend on language and formatting. No tokenizer or model is downloaded. Discovery cost is reported without a mandatory budget.
 
-SEC_SECRET_PATTERN masks selected GitHub, AWS, Slack, sk- and private-key markers. SEC_DYNAMIC_COMMAND flags eval, host injection and selected substitutions in command position or interpreter arguments. In Markdown, a bare `eval` needs a command boundary or an argument starting with a quote, dollar sign or backtick. This reduces noise from evaluation terminology and can miss inline literal commands. Assignments, comparisons, line continuations and arithmetic are common sources of false positives. These heuristics do not parse shell grammar. Full-line shell comments are checked for secret shapes only. SEC_RISKY_COMMAND and SEC_PRIVILEGE flag selected destructive commands, download pipelines and elevation. All default to warnings. These are review signals. Text examples can trigger them.
+SEC_SECRET_PATTERN masks selected GitHub, AWS, Slack, sk- and private-key markers. SEC_DYNAMIC_COMMAND flags eval, host injection and selected substitutions in command position or interpreter arguments. In Markdown, a bare `eval` needs a command boundary or an argument starting with a quote, dollar sign or backtick. This reduces noise from evaluation terminology and can miss inline literal commands. Assignments, comparisons, line continuations and arithmetic are common sources of false positives. The primary scan is line-based. Markdown command substitutions cannot span separate inline code snippets. Full-line shell comments are checked for secret shapes only. SEC_RISKY_COMMAND and SEC_PRIVILEGE flag selected destructive commands, download pipelines and elevation. All default to warnings. These are review signals. Text examples can trigger them.
 
-Three contextual signals default to info. They describe syntax and cannot establish runtime safety. Set their severity to warning or error to apply a stricter gate.
+SEC_TEMP_CLEANUP, SEC_COMMAND_EXAMPLE and SEC_TEST_DATA default to info. They describe syntax and cannot establish runtime safety. Set their severity to warning or error to apply a stricter gate.
 
-- SEC_TEMP_CLEANUP recognizes a quoted, single-target EXIT or RETURN trap immediately after a matching `mktemp -d` assignment. Blank lines, comments, a simple `-t` template and a trailing return or exit guard are allowed. Multiple operands or intervening assignments retain the warning.
+For Bash files, an offline syntax tree adds context to these checks. Parse failures, scripts over 1 MiB, more than 65,535 newlines, lines over 16 KiB or excessive tree depth leave the line-based checks in effect. The checker performs no shell expansion or execution.
+
+- SEC_LOCK_RECLAIM (warning) identifies an `until mkdir` or `while ! mkdir` loop with a numeric threshold followed by recursive removal of the same literal operand in an `if` or `&&` branch. Inspect ownership checks outside that branch. A retry limit alone cannot establish that the holder has exited. The finding replaces the generic removal warning.
+- SEC_TEMP_CLEANUP recognizes a quoted, single-target EXIT or RETURN trap immediately after a matching `mktemp -d` assignment. Blank lines, comments, a simple `-t` template and a trailing return or exit guard are allowed. Multiple operands or intervening assignments retain the warning. A named handler can also match if a non-local assignment immediately precedes its trap, the handler has one definition and the variable has one nonempty assignment. This is a syntactic hint. Indirect writes and runtime scope can change the target.
 - SEC_COMMAND_EXAMPLE recognizes isolated English prohibitions and certain inline download examples with a literal ellipsis. Separate Markdown code spans do not form a pipeline. A real command alongside a placeholder remains eligible for a warning.
-- SEC_TEST_DATA recognizes a single-quoted object argument on the continuation line of an assertion, expectation or verdict call. It does not downgrade a trailing shell command. Executable risky commands and eval calls inside a recognized `self_test()` function retain their warnings and receive a context note.
+- SEC_TEST_DATA recognizes a single-quoted object argument on the continuation line of an assertion, expectation or verdict call. It does not downgrade a trailing shell command. Inside test and fixture functions, selected single-quoted output or assertion arguments and escaped backtick examples assigned as data can also qualify. The syntax check keeps warnings for pipelines and interpreter arguments. Actual risky commands and eval calls in functions such as `self_test()` and `test_case()` retain warning severity with a context note. Review how a helper later uses its inputs.
 
 Split recursive removal flags and `--recursive` are also recognized.
 
@@ -95,6 +100,7 @@ Go 1.27.5 was selected from [stable downloads](https://go.dev/dl/) on the review
 | github.com/yuin/goldmark v1.8.8 | 2026-12-16 | MIT | CommonMark AST and link definitions |
 | go.yaml.in/yaml/v3 v3.0.6 | 2026-10-13 | MIT and Apache-2.0 | Typed nodes and source positions |
 | golang.org/x/text v0.45.0 | 2026-12-09 | BSD-3-Clause | Unicode NFKC |
+| mvdan.cc/sh/v3 v3.15.0 | 2026-12-01 | BSD-3-Clause | Bash syntax tree for contextual command checks |
 | github.com/bmatcuk/doublestar/v4 v4.10.7 | 2026-11-22 | MIT | Recursive exclusion globs |
 
 See [third-party notices](../THIRD_PARTY_NOTICES). Staticcheck and the Python parity harness are development tools only.

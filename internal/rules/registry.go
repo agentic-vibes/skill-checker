@@ -68,6 +68,7 @@ func New(profile string) Registry {
 		}
 		add("QUALITY_"+key, "quality", "warning", src, pair[0], pair[1])
 	}
+	add("SEC_LOCK_RECLAIM", "security", "warning", trust, "Lock removed after a retry threshold without an apparent ownership check.", "Verify that the holder is stale or stop waiting without removing the lock.")
 	add("SEC_TEST_DATA", "security", "info", trust, "Command in quoted test data.", "Check that the test treats the input as data.")
 	add("SEC_TEMP_CLEANUP", "security", "info", trust, "Temporary directory cleanup trap.", "Verify the target at trap execution.")
 	add("SEC_COMMAND_EXAMPLE", "security", "info", trust, "Command in a documentation example or prohibition.", "Keep the example separate from executable steps.")

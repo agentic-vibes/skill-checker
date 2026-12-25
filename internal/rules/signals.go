@@ -82,6 +82,9 @@ func dynamicCommand(line string, continued bool, pattern *regexp.Regexp) int {
 		// Comparison operands and fragments of multiline quoted strings
 		// are data, even at the start of a physical line.
 		value := line[m[2]:m[3]]
+		if pattern == markdownInvocation && strings.Contains(value, "`") {
+			continue
+		}
 		if strings.HasPrefix(value, `"`) != strings.HasSuffix(value, `"`) || comparison.MatchString(line[m[3]:]) {
 			continue
 		}
@@ -95,7 +98,6 @@ const mktemp = `\$\(mktemp -d(?: -t [\w.-]*X{3,})?\)`
 var tempAssignment = regexp.MustCompile(`^(?:local )?([a-zA-Z_]\w*)=(?:"` + mktemp + `"|` + mktemp + `)(?:\s*\|\|\s*(?:return|exit)(?:\s+\d+)?)?$`)
 var testCall = regexp.MustCompile(`^(?:assert\w*|expect\w*|verdict)\s+'[^']*'\s*\\$`)
 var testPayload = regexp.MustCompile(`^'\{[^']*\}'(?:\s+[\w.-]+)*$`)
-var selfTestStart = regexp.MustCompile(`^(?:function\s+)?self_test\s*\(\)\s*\{\s*$`)
 
 // Strip only complete inline examples with a literal placeholder. A real
 // command elsewhere on the line must retain its original severity.
@@ -155,7 +157,11 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 	var temp string
 	num := 0
 	continued := false
-	testArgument, selfTest := false, false
+	testArgument := false
+	var evidence map[int]shellLine
+	if shell {
+		evidence = shellEvidence(s)
+	}
 	risk := scriptRisk
 	pattern := invocation
 	if markdown {
@@ -169,16 +175,13 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 		trim := strings.TrimSpace(line)
 		dataArgument := testArgument && testPayload.MatchString(trim)
 		testArgument = shell && !continued && testCall.MatchString(trim)
-		if shell && selfTestStart.MatchString(line) {
-			selfTest = true
-		}
-		if line == "}" {
-			selfTest = false
-		}
+		ctx := evidence[num]
+		selfTest := ctx.test
+		dataArgument = dataArgument || ctx.data
 		if shell && strings.HasPrefix(trim, "#") {
 			continue
 		}
-		isCleanup := shell && !continued && cleanup(trim, temp)
+		isCleanup := ctx.cleanup || shell && !continued && cleanup(trim, temp)
 		if shell && trim != "" {
 			temp = ""
 			if m := tempAssignment.FindStringSubmatch(trim); m != nil && !continued {
@@ -190,8 +193,12 @@ func scanSignals(s string, shell, markdown bool, emit model.Emit) {
 			line = maskExamples(line, num, emit)
 		}
 		report := emit
-		if advisory || isCleanup || dataArgument || selfTest {
+		if advisory || isCleanup || dataArgument || selfTest || ctx.reclaim {
 			report = func(id string, line, col int, detail string) {
+				if ctx.reclaim && id == "SEC_RISKY_COMMAND" {
+					id = "SEC_LOCK_RECLAIM"
+					detail = ""
+				}
 				if dataArgument && id == "SEC_RISKY_COMMAND" {
 					id = "SEC_TEST_DATA"
 				}

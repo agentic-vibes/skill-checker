@@ -39,8 +39,9 @@ type Config struct {
 	FollowSkills bool `yaml:"follow-skills"`
 	Version      int
 	Profile      string
-	Fail         string            `yaml:"fail-on"`
-	Aliases      map[string]string `yaml:"reference-aliases"`
+	Fail         string              `yaml:"fail-on"`
+	Instructions map[string][]string `yaml:"instruction-links"`
+	Aliases      map[string]string   `yaml:"reference-aliases"`
 	Exclude      []string
 	Limits       Limits
 	Rules        map[string]Override
@@ -107,6 +108,23 @@ func Load(file, profile, fail string) (Config, error) {
 	for k, v := range c.Aliases {
 		if len(k) < 2 || !strings.HasSuffix(k, "/") || !Local(k) || !Local(v) || strings.ContainsAny(k, " \n\t") {
 			return c, bad
+		}
+	}
+	// Only literal paths relative to the policy root. Never expand globs or aliases.
+	validDoc := func(p string) bool {
+		return Local(p) && filepath.ToSlash(filepath.Clean(p)) == p && !strings.HasPrefix(p, "~") && !strings.ContainsAny(p, "\\#%?*[]{}$<>`…\r\n") &&
+			(strings.HasSuffix(p, ".md") || strings.HasSuffix(p, ".inc") || strings.HasSuffix(p, ".markdown"))
+	}
+	total := 0
+	for source, targets := range c.Instructions {
+		total += len(targets)
+		if !validDoc(source) || len(targets) == 0 || total > 256 {
+			return c, bad
+		}
+		for _, target := range targets {
+			if !validDoc(target) {
+				return c, bad
+			}
 		}
 	}
 	c.Registry = rules.New(c.Profile)

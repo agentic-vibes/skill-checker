@@ -65,6 +65,9 @@ func advice(c config.Config, f model.Finding, target, detail string) *model.Advi
 		a.Confidence = "high"
 	case "QUALITY_SCRIPT_PIN":
 		a.Expected = "Pinned dependencies and noninteractive steps."
+	case "SEC_LOCK_RECLAIM":
+		a.Expected = "A live holder retains exclusive access even when acquisition is delayed."
+		a.Verification = "Test two writers with the first paused beyond the retry threshold. Confirm the second cannot enter while the first holds the lock."
 	case "SEC_RISKY_COMMAND":
 		a.Expected = "Explicitly scoped destructive operations and reviewed code before execution."
 	case "SEC_DYNAMIC_COMMAND":

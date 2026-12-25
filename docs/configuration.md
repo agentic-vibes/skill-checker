@@ -44,6 +44,19 @@ Only version 1 is supported. All other top-level keys are optional. CLI profile 
 - Up to 128 custom rules use unique IDs matching `^[A-Z][A-Z0-9_]{2,63}$` outside the SPEC_ namespace and all built-in IDs. All six fields shown are required. The target is body. Match is required or forbidden. Patterns are nonempty, case-sensitive substrings after CRLF normalization. No templates, commands or executable callbacks.
 - Suppressions require an ID, exact report path, line (0 for an unlocated finding), unique fingerprint and nonblank reason. Matching findings stay visible in JSON with `suppressionReason` and in the suppressed count. Suppressions never clear an incomplete result.
 
+## Shared instruction files (beta 7)
+
+A reachable Markdown link to a `.inc` file is followed automatically. For a runtime dispatcher that selects a document by name, declare the missing edges explicitly in the policy.
+
+```yaml
+version: 1
+instruction-links:
+  skills/review/SKILL.md: [commands/review.inc]
+  commands/review.inc: [agents/reviewer.md]
+```
+
+Both sides use literal, forward-slash paths relative to the policy directory. The allowed extensions are `.md`, `.markdown` and `.inc`. Use at most 256 edges in total. Aliases, glob patterns, parent traversal and substitutions are unsupported. An edge is followed only when its source is reached. The normal file, symlink, cycle, follow-skills and depth checks apply. Missing targets are reported on the source at line 0. No dispatcher is executed. A reachable file may still be the wrong document for the task.
+
 ## Migrating exceptions from beta 2
 
 Remove the `suppress` block from a working copy of the policy in the same directory. Run the same check with `--format json`. Review the target of each exception, then copy its `fingerprint` from `findings` into the corresponding entry. The example uses the pilot's generated file. Missing, malformed or duplicate fingerprints produce exit 2.

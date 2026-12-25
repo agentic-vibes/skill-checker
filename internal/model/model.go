@@ -1,6 +1,6 @@
 package model
 
-const Version = "0.1.0-beta.6"
+const Version = "0.1.0-beta.7"
 
 type Rule struct {
 	ID         string `json:"id"`
@@ -65,6 +65,7 @@ type Report struct {
 }
 type Emit func(id string, line, col int, detail string)
 type Link struct {
+	Policy        bool // Explicit instruction edge relative to the policy root.
 	Import        bool
 	Mention       bool // A prose example is evidence of use only when the file exists.
 	SkillRelative bool
