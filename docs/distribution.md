@@ -1,6 +1,6 @@
 # Distribution
 
-The beta is a local dry build. The examples below assume the corresponding reviewed version is available. Replace version pins deliberately and review the diff, manifest and action commit together.
+The [beta 3 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.3) includes six archives and SHA256SUMS. Replace version pins deliberately and review the diff, manifest and action commit together.
 
 ## Archives
 
@@ -27,18 +27,30 @@ Expand-Archive -Path $file -DestinationPath .\verified
 .\verified\skill-checker.exe --version
 ```
 
-Put the verified exe on PATH. The manifest detects corrupt downloads. A compromised distribution account could replace both files. Verify provenance separately before deployment. Dry binaries are unsigned and have no macOS notarization.
+Put the verified exe on PATH. The manifest detects corrupt downloads. A compromised distribution account could replace both files. Verify provenance separately before deployment. The beta binaries are unsigned and have no macOS notarization.
 
-The generated `dist/skill-checker.rb` is a cask candidate for an approved agentic-vibes/tap. After a public release and tap review the intended command is `brew install --cask agentic-vibes/tap/skill-checker`. After tagging, Go users can use `go install github.com/agentic-vibes/skill-checker/cmd/skill-checker@v0.1.0-beta.3`. Update the version constant, examples and installer tests together before a new build.
+## Package managers
+
+The repository doubles as a [Homebrew tap](https://docs.brew.sh/Taps) and a [Scoop bucket](https://github.com/ScoopInstaller/Scoop/wiki/Buckets). See the [installation commands](../README.md#install-with-a-package-manager). Homebrew installs a formula on macOS and Linux. Scoop installs the Windows executable. Both select the published archive by CPU and pin its SHA-256 digest.
+
+For a new version, update the version constant, examples and installer tests together. Run a full build with `go run ./scripts`. The two generated manifests stay in dist until the release is available. Once the release installation checks pass, compare the published SHA256SUMS with the build manifest, review the URLs and hashes, then update the package sources in a separate commit.
+
+```sh
+cp dist/skill-checker.rb Formula/skill-checker.rb
+cp dist/skill-checker.json bucket/skill-checker.json
+git diff -- Formula/skill-checker.rb bucket/skill-checker.json
+```
+
+To upgrade an existing installation, use `brew update` followed by `brew upgrade agentic-vibes/skill-checker/skill-checker`, or `scoop update` followed by `scoop update skill-checker`. Go users can also run `go install github.com/agentic-vibes/skill-checker/cmd/skill-checker@v0.1.0-beta.3`.
 
 ## GitHub Actions
 
 The [release installation workflow](../.github/workflows/release-install.yml) runs on publication of stable releases and pre-releases. Attach all archives and SHA256SUMS to the draft before publishing. Four native Linux and Windows runners cover AMD64 and ARM64. Each downloads the published assets, verifies the archive, installs the CLI and checks its path, version and sample skill. To repeat the checks, run the workflow manually with a published tag such as `v0.1.0-beta.3`.
 
-After publication, replace the placeholder with a reviewed full 40-character commit from the canonical repository. The action commit pins the installer code. The required version pins the archive. No floating latest version is accepted. See [GitHub guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions).
+Pin the action to the reviewed release commit from the canonical repository. The action commit pins the installer code. The required version pins the archive. No floating latest version is accepted. See [GitHub guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions).
 
 ```yaml
-- uses: agentic-vibes/skill-checker@<reviewed-40-character-commit-sha>
+- uses: agentic-vibes/skill-checker@542372ff3acaec6c976bc8214e7c880bc83a9e5f
   with:
     version: v0.1.0-beta.3
     path: skills/

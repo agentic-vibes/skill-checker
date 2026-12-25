@@ -63,8 +63,8 @@ func main() {
 	tmp, e := os.MkdirTemp("", "release-")
 	must(e)
 	defer os.RemoveAll(tmp)
-	var sums, brew strings.Builder
-	fmt.Fprintf(&brew, "cask \"skill-checker\" do\n  version %q\n", model.Version)
+	var sums strings.Builder
+	hashes := map[string]string{}
 	for _, platform := range []string{"darwin", "linux", "windows"} {
 		for _, arch := range []string{"amd64", "arm64"} {
 			if *native && (runtime.GOOS != platform || runtime.GOARCH != arch) {
@@ -84,15 +84,12 @@ func main() {
 			write(name, data)
 			hash := sha256.Sum256(data)
 			fmt.Fprintf(&sums, "%x  %s\n", hash, name)
-			if platform != "windows" {
-				osKey := map[string]string{"darwin": "macos", "linux": "linux"}[platform]
-				cpu := map[string]string{"amd64": "intel", "arm64": "arm"}[arch]
-				fmt.Fprintf(&brew, "  on_%s do\n    on_%s do\n      sha256 \"%x\"\n      url \"https://github.com/agentic-vibes/skill-checker/releases/download/v#{version}/%s\"\n    end\n  end\n", osKey, cpu, hash, strings.Replace(name, model.Version, "#{version}", 1))
-			}
+			hashes[platform+"_"+arch] = fmt.Sprintf("%x", hash)
 			fmt.Println(name)
 		}
 	}
-	brew.WriteString("  name \"Skill Checker\"\n  desc \"Offline Agent Skills validator\"\n  homepage \"https://github.com/agentic-vibes/skill-checker\"\n  binary \"skill-checker\"\nend\n")
-	write("skill-checker.rb", []byte(brew.String()))
+	if !*native {
+		writePackages(hashes)
+	}
 	write("SHA256SUMS", []byte(sums.String()))
 }

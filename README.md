@@ -5,6 +5,26 @@
 
 Skill Checker is a read-only CLI for developers who maintain Agent Skills. It checks `SKILL.md` metadata, follows local references and flags duplicate skill names before you share a catalog or run it in CI. Checks run offline without executing scripts or calling a model.
 
+## Install with a package manager
+
+The project maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.3** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
+
+### Homebrew on macOS and Linux
+
+```sh
+brew tap agentic-vibes/skill-checker https://github.com/agentic-vibes/skill-checker.git
+brew install agentic-vibes/skill-checker/skill-checker
+skill-checker --version
+```
+
+### Scoop on Windows
+
+```powershell
+scoop bucket add agentic-vibes https://github.com/agentic-vibes/skill-checker.git
+scoop install agentic-vibes/skill-checker
+skill-checker --version
+```
+
 ## Install from GitHub Releases
 
 The [v0.1.0-beta.3 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.3) includes standalone binaries. You can run them without Go.
