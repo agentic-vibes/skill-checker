@@ -7,7 +7,7 @@ Skill Checker is a read-only static analyzer for Agent Skills. It checks catalog
 
 ## Install with a package manager
 
-The project maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.3** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
+The project maintains its own [Homebrew formula](Formula/skill-checker.rb) and [Scoop manifest](bucket/skill-checker.json). Both currently install **v0.1.0-beta.4** from GitHub Releases and verify the archive against a pinned SHA-256 checksum. Review the project source before adding it. These packages are outside Homebrew Core and Scoop Main.
 
 ### Homebrew on macOS and Linux
 
@@ -17,6 +17,8 @@ brew install agentic-vibes/skill-checker/skill-checker
 skill-checker --version
 ```
 
+To upgrade an existing installation, run `brew update` followed by `brew upgrade agentic-vibes/skill-checker/skill-checker`.
+
 ### Scoop on Windows
 
 ```powershell
@@ -25,17 +27,19 @@ scoop install agentic-vibes/skill-checker
 skill-checker --version
 ```
 
+To upgrade an existing installation, run `scoop update` followed by `scoop update skill-checker`.
+
 ## Install from GitHub Releases
 
-The [v0.1.0-beta.3 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.3) includes standalone binaries. You can run them without Go.
+The [v0.1.0-beta.4 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.4) includes standalone binaries. You can run them without Go.
 
-Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
+Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
 
 | Platform | x86-64 (AMD64) | ARM64 |
 | --- | --- | --- |
-| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_darwin_arm64.tar.gz) |
-| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_linux_arm64.tar.gz) |
-| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.3/skill-checker_v0.1.0-beta.3_windows_arm64.zip) |
+| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_darwin_arm64.tar.gz) |
+| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_linux_arm64.tar.gz) |
+| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.4/skill-checker_v0.1.0-beta.4_windows_arm64.zip) |
 
 ### macOS and Linux
 
@@ -44,7 +48,7 @@ Open a terminal in the download directory. This example uses Apple Silicon. For 
 ```sh
 (
   set -eu
-  file=skill-checker_v0.1.0-beta.3_darwin_arm64.tar.gz
+  file=skill-checker_v0.1.0-beta.4_darwin_arm64.tar.gz
   expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS)
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$file")
@@ -68,12 +72,12 @@ Add the `export` line to your shell profile if that directory is missing from `P
 Open PowerShell in the download directory. For ARM64, change `windows_amd64` to `windows_arm64`.
 
 ```powershell
-$file = 'skill-checker_v0.1.0-beta.3_windows_amd64.zip'
+$file = 'skill-checker_v0.1.0-beta.4_windows_amd64.zip'
 $entry = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
 if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
     throw 'Missing or mismatched SHA-256 checksum'
 }
-$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.3'
+$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.4'
 Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
 $env:Path = "$bin;$env:Path"
 skill-checker --version
@@ -92,10 +96,10 @@ go build -o skill-checker ./cmd/skill-checker
 
 ## Output for AI agents
 
-Build from `main` for the **0.1.0-beta.4** CLI. Its default `check` output is compact JSON. The published beta 3 packages still default to text.
+In **v0.1.0-beta.4**, `check` prints compact JSON by default. If your scripts parse the previous output, pass `--format text`. From a repository checkout, try the sample skill with the installed CLI.
 
 ```sh
-./skill-checker check --format agent testdata/good
+skill-checker check --format agent testdata/good
 ```
 
 ```json
@@ -126,7 +130,7 @@ No configuration file is required. The default `standard` profile checks the six
 
 ## Quick start
 
-For the GitHub release, confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.3`. From your project root, check a catalog by pointing the CLI at its directory.
+For the GitHub release, confirm that `skill-checker --version` prints `skill-checker 0.1.0-beta.4`. From your project root, check a catalog by pointing the CLI at its directory.
 
 ```sh
 skill-checker check skills/

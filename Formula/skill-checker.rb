@@ -1,28 +1,28 @@
 class SkillChecker < Formula
   desc "Offline Agent Skills validator"
   homepage "https://github.com/agentic-vibes/skill-checker"
-  version "0.1.0-beta.3"
+  version "0.1.0-beta.4"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/agentic-vibes/skill-checker/releases/download/v#{version}/skill-checker_v#{version}_darwin_arm64.tar.gz"
-      sha256 "6d28d8449bac93e34d891384c6d68b2787bec0004daf77cc6e576a8f9864856f"
+      sha256 "a1c4ace6b2c4154d478a52db79657bc68f0f751398d32fa9b0aabfbb062134ce"
     end
     on_intel do
       url "https://github.com/agentic-vibes/skill-checker/releases/download/v#{version}/skill-checker_v#{version}_darwin_amd64.tar.gz"
-      sha256 "b2f15934704d15424d9f22e98175df64e27f724e4137c401b764e6675d7a0e0c"
+      sha256 "ec0029d758ac010fa8c2a97922da61978ceeca8e44ab0431638fbb1f3d5e3214"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/agentic-vibes/skill-checker/releases/download/v#{version}/skill-checker_v#{version}_linux_arm64.tar.gz"
-      sha256 "3065d3cbe12a3962290e1038d6299e4813762b9cfca9c6468ede30e48125f495"
+      sha256 "a413738b9d60bb1acf816758f5b2203fc184431fe324a3f253be9bcb5273c382"
     end
     on_intel do
       url "https://github.com/agentic-vibes/skill-checker/releases/download/v#{version}/skill-checker_v#{version}_linux_amd64.tar.gz"
-      sha256 "a7f08c5ad40b2d18d8341d81a5b7d03b2737b9019f83972bfdf866875b2a258c"
+      sha256 "04d2be73c522610e04c09c9c86e862100c88cc656f53445ef237e1eeef46289d"
     end
   end
 
