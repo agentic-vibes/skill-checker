@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exercise the installer against local artifacts, including a corrupt download.
 set -euo pipefail
-export VERSION=v0.1.0-beta.9 TARGET=testdata/good CONFIG='' PROFILE='' FAIL_ON='' FORMAT=github
+export VERSION=v0.1.0-beta.10 TARGET=testdata/good CONFIG='' PROFILE='' FAIL_ON='' FORMAT=github
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export ARCHIVES="$work/artifacts"
