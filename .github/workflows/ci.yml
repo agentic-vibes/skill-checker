@@ -44,7 +44,7 @@ jobs:
         env:
           BASH_ENV: ${{ steps.fixture.outputs.shell_env }}
         with:
-          version: v0.1.0-beta.10
+          version: 0.1.0
           path: testdata/good
 
   package:
@@ -79,7 +79,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: archive-${{ matrix.target }}
-          path: dist/skill-checker_v*
+          path: dist/skill-checker_[0-9]*
           if-no-files-found: error
           retention-days: 1
 

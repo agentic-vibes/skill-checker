@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag (including v)
+        description: Exact published tag, for example 0.1.0
         required: true
         type: string
 
@@ -37,7 +37,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
           case "$RUNNER_ARCH" in
             X64) test "$ARCH" = amd64 ;;
             ARM64) test "$ARCH" = arm64 ;;
@@ -84,6 +84,6 @@ jobs:
           Expand-Archive -LiteralPath $file -DestinationPath .tools -ErrorAction Stop
           $version = ./.tools/skill-checker.exe --version
           Write-Host $version
-          if ($LASTEXITCODE -ne 0 -or $version -cne "skill-checker $($env:TAG.Substring(1))") { throw 'Wrong version' }
+          if ($LASTEXITCODE -ne 0 -or $version -cne "skill-checker $($env:TAG -replace '^v', '')") { throw 'Wrong version' }
           ./.tools/skill-checker.exe check (Join-Path $env:GITHUB_WORKSPACE 'testdata/good')
           if ($LASTEXITCODE -ne 0) { throw 'Sample failed' }

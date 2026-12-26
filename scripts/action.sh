@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && -n "$TARGET" ]] || exit 2
+[[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && -n "$TARGET" ]] || exit 2
 ext=tar.gz
 exe=skill-checker
 case "$RUNNER_OS" in

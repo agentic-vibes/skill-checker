@@ -2,7 +2,7 @@ name: Skill Checker
 description: Verify a pinned binary and check local Agent Skills
 inputs:
   version:
-    description: Exact release tag including v
+    description: Exact release tag, for example 0.1.0
     required: true
   path:
     description: File or directory
