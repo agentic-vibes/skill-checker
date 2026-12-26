@@ -308,7 +308,11 @@ impl Scan<'_> {
             .map(String::as_str)
             .unwrap_or("0000000000000000000000000000000000000000000000000000000000000000");
         let fingerprint = digest(&format!(
-            "v1 {id:?} {path:?} {line} {column} {detail:?} {target:?} {hash}"
+            "v1 {} {} {line} {column} {} {} {hash}",
+            quote_v1(id),
+            quote_v1(&path),
+            quote_v1(detail),
+            quote_v1(target)
         ));
         if !self.catalog.emitted.insert(fingerprint.clone()) {
             return;

@@ -14,3 +14,7 @@
 ["direct lock","until mkdir \"$lock\"; do\n rm -rf \"$lock\"\ndone","SEC_LOCK_RECLAIM",false]
 ["owner guard","until mkdir \"$lock\"; do\n owner_alive \"$lock\" \u0026\u0026 continue\n [[ \"$tries\" -gt 3 ]] \u0026\u0026 rm -rf \"$lock\"\ndone","SEC_RISKY_COMMAND",false]
 ["different lock","until mkdir \"$lock\"; do\n owner_alive \"$other\" \u0026\u0026 continue\n [[ \"$tries\" -gt 3 ]] \u0026\u0026 rm -rf \"$lock\"\ndone","SEC_LOCK_RECLAIM",false]
+["invalid syntax test input", "report_case() {\n printf '%s' 'rm -rf /'\n}\ntest_suite() { report_case; }\nif then\n", "SEC_RISKY_COMMAND", false]
+["invalid syntax data flow", "run() {\n local dir\n dir=\"$(mktemp -d \"$root/run.XXXXXX\")\" || return 1\n other=\"$dir\"\n echo done\n rm -rf -- \"$other\"\n}\nif then\n", "SEC_RISKY_COMMAND", false]
+["invalid syntax usage", "cat >&2 <<'HELP'\nnpm install -g example\nHELP\nif then\n", "QUALITY_SCRIPT_PIN", false]
+["invalid syntax direct lock", "until mkdir \"$lock\"; do\n rm -rf \"$lock\"\ndone\nif then\n", "SEC_RISKY_COMMAND", false]

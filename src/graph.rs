@@ -282,7 +282,10 @@ impl Scan<'_> {
                 let samples = group
                     .iter()
                     .map(|(s, c, d)| {
-                        format!("checker.depthSample{{skill:{s:?}, count:{c}, depth:{d}}}")
+                        format!(
+                            "checker.depthSample{{skill:{}, count:{c}, depth:{d}}}",
+                            quote_v1(s)
+                        )
                     })
                     .collect::<Vec<_>>()
                     .join(", ");

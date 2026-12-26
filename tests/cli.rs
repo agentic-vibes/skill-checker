@@ -483,3 +483,30 @@ fn instruction_chain() {
         );
     }
 }
+
+#[test]
+fn unicode_fingerprints_match_go() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (name, expected) in [
+        (
+            "pr\u{30c}iklad",
+            "7f291c6ceb74a1f2525dfe7364cdda97283722d4d72c3989b21d81670806f9df",
+        ),
+        (
+            "pre\u{a0}fix",
+            "810083723e94864c653e4dedb1b58429cd44cb7ce4a5f4288d67ba39f0c2bf91",
+        ),
+        (
+            "emoji🕵️",
+            "71cc9638023c29f7ef80eb71fbd50543ba18a90c34562770f8df4dff622122d8",
+        ),
+    ] {
+        write(
+            tmp.path(),
+            &format!("{name}/SKILL.md"),
+            "---\nname: bad\ndescription: Check files when asked.\n---\nRun checks.\n",
+        );
+        let out = json(&run(tmp.path(), &["check", "--format", "json", name], 1));
+        assert_eq!(out["findings"][0]["fingerprint"], expected);
+    }
+}

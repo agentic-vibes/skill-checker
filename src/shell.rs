@@ -241,6 +241,16 @@ pub fn evidence(s: &str) -> Lines {
         return out;
     };
     let root = tree.root_node();
+    // A broken top-level statement invalidates context for the script. Nested
+    // recovery alone also occurs for valid Bash such as base-10 arithmetic.
+    if root.has_error()
+        && root.children(&mut root.walk()).any(|n| {
+            n.is_missing()
+                || (n.is_error() && !n.children(&mut n.walk()).any(|child| child.has_error()))
+        })
+    {
+        return out;
+    }
     let mut stack = vec![(root, "", 0)];
     let mut calls: HashMap<&str, Vec<&str>> = HashMap::new();
     let mut defs = HashMap::new();

@@ -307,3 +307,33 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(test)]
 mod tests;
+
+// Fingerprint v1 and repair hints use Go's %q string representation.
+// Rust Debug additionally escapes combining marks and variation selectors.
+fn quote_v1(input: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(input.len() + 2);
+    out.push('"');
+    let mut pos = 0;
+    for m in rx!(r#"["\\\p{C}\p{Z}&&[^ ]]"#).find_iter(input) {
+        out.push_str(&input[pos..m.start()]);
+        pos = m.end();
+        match m.as_str().chars().next().unwrap() {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\x07' => out.push_str("\\a"),
+            '\x08' => out.push_str("\\b"),
+            '\x0c' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\x0b' => out.push_str("\\v"),
+            c if c.is_ascii() => write!(out, "\\x{:02x}", c as u32).unwrap(),
+            c if c as u32 <= 0xffff => write!(out, "\\u{:04x}", c as u32).unwrap(),
+            c => write!(out, "\\U{:08x}", c as u32).unwrap(),
+        }
+    }
+    out.push_str(&input[pos..]);
+    out.push('"');
+    out
+}

@@ -202,7 +202,8 @@ pub fn enrich(s: &mut Scan, findings: &mut [Finding]) -> Result<(), ()> {
                 [to] => {
                     let target = reference(s.c, &f.path, to);
                     a["fix"] = json!(clean(&format!(
-                        "Verify the candidate and update the reference. Suggested Markdown target: {target:?}."
+                        "Verify the candidate and update the reference. Suggested Markdown target: {}.",
+                        quote_v1(&target)
                     )));
                     if !tests[raw].is_empty() {
                         a["confidence"] = json!("high")
