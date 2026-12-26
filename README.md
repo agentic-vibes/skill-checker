@@ -3,7 +3,7 @@
 [![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
 [![CI](https://github.com/agentic-vibes/skill-checker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/agentic-vibes/skill-checker/actions/workflows/ci.yml)
 
-Skill Checker is a read-only CLI for developers and AI agents maintaining Agent Skills. It validates `SKILL.md` metadata, follows local references and flags potential problems in scripts and instructions. Scans run offline without executing the code they inspect.
+Skill Checker is a CLI for developers and AI agents maintaining Agent Skills. It validates `SKILL.md` metadata, follows local references and flags potential problems in scripts and instructions. Scans run offline without executing the code they inspect.
 
 ## Requirements
 
@@ -63,6 +63,21 @@ cargo test --locked --manifest-path xtask/Cargo.toml
 ```
 
 ## Upgrading
+
+```sh
+./.tools/skill-checker update --check
+./.tools/skill-checker update
+```
+
+Only these commands contact GitHub. `--check` reads release metadata without
+changing files. `update` downloads a newer stable release for this platform,
+checks SHA-256 and replaces the running executable for its next invocation.
+The installation directory must be writable. Both commands exit 0 on success
+(including when already current) and 2 on failure. For package-managed installs,
+use your package manager. Older binaries without `update` need a one-time
+manual upgrade to a build that supports it.
+
+This updates only the local binary. To update the version pinned for the whole team, follow the installer procedure below.
 
 Review the new release's installer and replace your project's copy. The following command replaces the local executable after verification.
 

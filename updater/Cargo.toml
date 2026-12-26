@@ -1,0 +1,25 @@
+[package]
+name = "agentic-vibes-update"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[features]
+archives = ["dep:zip", "dep:flate2", "dep:tar"]
+
+[dependencies]
+anyhow = "1"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+zip = { version = "6", optional = true, default-features = false, features = ["deflate-flate2-zlib-rs"] }
+flate2 = { version = "1", optional = true }
+tar = { version = "0.4", optional = true, default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+self-replace = "1.5"

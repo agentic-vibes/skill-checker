@@ -110,3 +110,8 @@ Reviewed [Claude Code Skills](https://code.claude.com/docs/en/skills) and [OpenA
 ## Dependencies
 
 [Cargo.toml](../Cargo.toml) lists the runtime dependencies. Cargo.lock pins versions and checksums. The scanner uses cap-std for bounded reads, globset for exclusions, pulldown-cmark for Markdown, serde_yaml and yaml-rust2 for YAML and source positions, tree-sitter-bash for shell syntax and sha2 for fingerprints. Review [third-party notices](../THIRD_PARTY_NOTICES) and run compatibility tests when updating dependencies. Packaging has an independent [manifest](../xtask/Cargo.toml).
+
+The separate [updater](../updater/README.md) uses ureq with rustls for HTTPS,
+semver for version comparison, sha2 for release checksums, zip, flate2 and tar
+for archives, tempfile for staging and self-replace on Windows. Only
+`skill-checker update [--check]` invokes it. Scan flags and JSON reports are unchanged.

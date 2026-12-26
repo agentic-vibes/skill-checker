@@ -173,6 +173,24 @@ fn run() -> Result<u8, String> {
     let mut args = std::env::args().skip(1).peekable();
     let mut cmd = args.next().ok_or(HELP)?;
     match cmd.as_str() {
+        "update" => {
+            let check = match (args.next().as_deref(), args.next()) {
+                (None, None) => false,
+                (Some("--check"), None) => true,
+                (Some("--help" | "-h"), None) => {
+                    println!(
+                        "Usage: skill-checker update [--check]\nInstall the latest stable GitHub release. Use --check to check availability only."
+                    );
+                    return Ok(0);
+                }
+                _ => return Err("Usage: skill-checker update [--check]".into()),
+            };
+            return Ok(agentic_vibes_update::run(
+                env!("CARGO_PKG_NAME"),
+                VERSION,
+                check,
+            ));
+        }
         "--version" => {
             println!("skill-checker {VERSION}");
             return Ok(0);
