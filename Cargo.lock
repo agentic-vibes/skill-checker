@@ -487,7 +487,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "skill-checker"
-version = "0.1.0-beta.8"
+version = "0.1.0-beta.9"
 dependencies = [
  "cap-std",
  "globset",
