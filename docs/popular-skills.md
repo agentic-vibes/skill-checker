@@ -4,7 +4,21 @@ On 2026-12-25 we sorted the first 300 records from the [skills.sh All Time direc
 
 Nine names had no matching SKILL.md at the sampled revision. We continued down the list through rank 109. The skipped names were hyperframes-animation, hyperframes-core, hyperframes-creative, hyperframes-keyframes, hyperframes-audio, general-video and product-launch-video in heygen-com/hyperframes, plus setup-pre-commit and resolving-merge-conflicts in mattpocock/skills.
 
-## Reproduce
+## Rust advisory checks after beta.9
+
+We compared the released macOS ARM64 [beta.9](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) with the corrected release build on the 100 directories pinned below. We verified 5,614 files and their executable bits against the Git trees. Both binaries ran `check --mode skill --format json <directory>` with the standard profile and no configuration, then repeated the scan with `--fail-on warning`. All 400 scans completed. No suppressions were applied.
+
+| Metric | beta.9 | Corrected |
+| --- | ---: | ---: |
+| Errors | 235 | 235 |
+| Warnings | 814 | 440 |
+| Informational findings | 3,851 | 3,848 |
+| Skills failing by default | 51 | 51 |
+| Skills failing on warnings | 81 | 77 |
+
+All 61 previously labeled false positives disappeared (58 warnings and three informational findings). One additional package warning came from the same JavaScript help text. A separate group of 316 warnings described shorthand for a bundled runner. Recognizing the shorthand does not verify how the runner chooses versions. One previously masked `pip install` warning surfaced on the same line as a shorthand command. The 56 context-dependent warnings and the confirmed missing executable permission remained. Unclassified findings were not counted as true positives.
+
+## Reproduce the original Go comparison
 
 Build the [baseline](https://github.com/agentic-vibes/skill-checker/tree/62774399a8515ec0b716e563b64c7666f1c1b1ec) and [corrected checker](https://github.com/agentic-vibes/skill-checker/tree/f1b4ee0b638097f8ec969feb6d4806b79c76dbc8) with Go 1.27.5. Each skill link pins its directory and source revision. Run each binary once per directory with the standard profile and no configuration. For example, from the pinned vercel-labs/skills checkout run this command.
 

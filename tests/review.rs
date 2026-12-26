@@ -76,6 +76,11 @@ fn labeled_pairs() {
                 }
                 "workshop" => format!("\n# Workshop\n\n{text}"),
                 "body" => text.into(),
+                "links" => {
+                    write(root, "skills/alpha/references/a.md", "A");
+                    write(root, "skills/alpha/references/b.md", "B");
+                    text.into()
+                }
                 "wrapper" => {
                     write(root, "skills/alpha/scripts/local.mjs", "// inert");
                     header = "compatibility: Node.js\n".into();
@@ -414,4 +419,96 @@ fn explicit_invocation_and_inert_data() {
     let v = check(r, "standard", 0);
     assert!(!v.to_string().contains("DO_NOT_ECHO"));
     assert_hit(&v, "SEC_TRANSFER", p, 5, 1, "warning", true);
+}
+
+#[test]
+fn document_context() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    let entry = "skills/alpha/SKILL.md";
+    let guide = "skills/alpha/references/guide.md";
+    let template = "skills/alpha/templates/result.md";
+    write(r, "skills/alpha/scripts/run.py", "print(42)");
+    write(r, "skills/alpha/scripts/run.ps1", "Write-Host 42");
+    write(r, "skills/alpha/scripts/local.mjs", "// inert");
+    write(r, template, "- ...\nTODO");
+    write(
+        r,
+        guide,
+        &format!(
+            "# 目录\n- Python 3.10+\nRun `python scripts/run.py`\nnpx demo build\n`npx demo build` and `pip install other`\n{}",
+            "line\n".repeat(101)
+        ),
+    );
+    write(
+        r,
+        entry,
+        &skill(
+            "alpha",
+            "",
+            "Every `npx demo <task>` means `node ./scripts/local.mjs <task>`.\n[guide](references/guide.md) [result](templates/result.md)\nRun `./scripts/run.ps1`.\nRun Node 22+ locally.\nRun `node scripts/local.mjs`.\n| Python `references/guide.md` |",
+        ),
+    );
+    let v = check(r, "standard", 0);
+    for id in [
+        "QUALITY_RUNTIME",
+        "QUALITY_SHEBANG",
+        "QUALITY_EXECUTABLE",
+        "QUALITY_NAVIGATION",
+    ] {
+        assert!(
+            !v["findings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|f| f["id"] == id),
+            "{id} {v}"
+        );
+    }
+    assert_hit(&v, "QUALITY_SCAFFOLD", template, 2, 1, "warning", true);
+    assert_hit(&v, "QUALITY_SCRIPT_PIN", guide, 5, 23, "warning", true);
+    // A second skill using the same guide does not inherit alpha's shorthand.
+    write(
+        r,
+        "skills/beta/SKILL.md",
+        &skill("beta", "", "[shared](../alpha/references/guide.md)"),
+    );
+    let v = check(r, "standard", 0);
+    assert_eq!(
+        v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|f| f["id"] == "QUALITY_SCRIPT_PIN")
+            .count(),
+        3
+    );
+}
+
+#[test]
+fn repeated_direct_invocation() {
+    let d = tempfile::tempdir().unwrap();
+    let r = d.path();
+    write(
+        r,
+        "skills/alpha/SKILL.md",
+        &skill(
+            "alpha",
+            "",
+            "Run `./scripts/run.sh`.\nRun `./scripts/run.sh`.",
+        ),
+    );
+    let script = "skills/alpha/scripts/run.sh";
+    write(r, script, "echo ok");
+    let v = check(r, "standard", 0);
+    assert_hit(
+        &v,
+        "QUALITY_EXECUTABLE",
+        script,
+        0,
+        0,
+        "warning",
+        cfg!(unix),
+    );
+    assert_hit(&v, "QUALITY_SHEBANG", script, 1, 1, "warning", true);
 }

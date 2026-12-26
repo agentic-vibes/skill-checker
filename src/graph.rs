@@ -142,33 +142,20 @@ impl Scan<'_> {
         Some((p, !link.import && !sibling))
     }
     // Breadth first per skill. Cache parsing across consumers of a shared guide.
-    pub fn walk(&mut self, start: &str, links: Vec<Link>, m: &mut Metrics, skill: &str) -> bool {
+    pub fn walk(
+        &mut self,
+        start: &str,
+        links: Vec<Link>,
+        m: &mut Metrics,
+        skill: &str,
+        wrappers: &HashSet<String>,
+    ) -> bool {
         let mut manifest_guard = false;
         if self.c.graph {
             self.dependency(start, start, Some(start), 0);
         }
-        let requirement =
-            rx!(r"(?i)^(?:compatibility:|.*\b(?:requires?|prerequisites|requirements|install)\b)");
-        let declarations = skill
-            .lines()
-            .filter(|l| requirement.is_match(l))
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_lowercase();
-        let runtimes: HashSet<_> = [
-            "python",
-            "python3",
-            "node",
-            "bash",
-            "sh",
-            "ruby",
-            "php",
-            "pwsh",
-            "powershell",
-        ]
-        .into_iter()
-        .filter(|name| declarations.contains(name))
-        .collect();
+        let runtimes = parse::runtimes(skill);
+        let reference_dir = join(parent(start), "references") + "/";
         let mut seen = HashSet::from([start.to_owned()]);
         let mut q = VecDeque::from([(
             start.to_owned(),
@@ -224,12 +211,8 @@ impl Scan<'_> {
                 };
                 self.dependency(start, &from, Some(&p), link.line);
                 if let Some(runtime) = &link.runtime {
-                    let name = match runtime.as_str() {
-                        "python3" => "python",
-                        "pwsh" => "powershell",
-                        n => n,
-                    };
-                    if !runtimes.contains(name) && !runtimes.contains(runtime.as_str()) {
+                    let name = parse::runtime_name(runtime);
+                    if !runtimes.contains(name) {
                         self.emit(&from, "QUALITY_RUNTIME", link.line, 0, name, "")
                     }
                 }
@@ -240,7 +223,7 @@ impl Scan<'_> {
                         .unwrap()
                         .push((p.clone(), link.line))
                 }
-                if link.direct {
+                if link.direct && self.direct.insert(p.clone()) {
                     #[cfg(unix)]
                     if !self.executable(&p) {
                         self.emit(&p, "QUALITY_EXECUTABLE", 0, 0, "", "")
@@ -290,6 +273,11 @@ impl Scan<'_> {
                 {
                     continue;
                 }
+                // A shared document must also be valid for the next skill, whose
+                // wrapper declarations cannot come from the original owner.
+                if let Some(pins) = self.deferred_pins.remove(&p) {
+                    self.issues(&p, pins);
+                }
                 if !self.resources.contains_key(&p) {
                     let Ok(data) = self.read(&p) else {
                         self.fail("Cannot read reference or scan limit reached.");
@@ -304,7 +292,7 @@ impl Scan<'_> {
                     }
                     if md
                         && data.lines().count() > 100
-                        && !rx!(r"(?im)^(?:#{1,6}\s+(?:table of )?contents|.*\]\(#)")
+                        && !rx!(r"(?im)^(?:#{1,6}\s+(?:(?:table of )?contents|目录|目錄)|.*\]\(#)")
                             .is_match(&data)
                     {
                         self.emit(&p, "QUALITY_NAVIGATION", 1, 1, "", "")
@@ -320,7 +308,20 @@ impl Scan<'_> {
                             "",
                         )
                     }
-                    let mut issues = signals::scan(&data, if md { "md" } else { &ext });
+                    let inherited = (md && p.starts_with(&reference_dir)).then_some(wrappers);
+                    let signals::Evidence {
+                        mut issues,
+                        deferred,
+                        ..
+                    } = signals::inspect(
+                        &data,
+                        if md { "md" } else { &ext },
+                        p.split('/').any(|part| part == "templates"),
+                        inherited,
+                    );
+                    if !deferred.is_empty() {
+                        self.deferred_pins.insert(p.clone(), deferred);
+                    }
                     let out = if md {
                         parse::markdown(&data, 1, self.c, &mut issues)
                     } else {

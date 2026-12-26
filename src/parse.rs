@@ -1,7 +1,31 @@
 use super::*;
 use pulldown_cmark::{Event, LinkType, Parser, Tag};
 
+pub fn runtime_name(name: &str) -> &str {
+    match name {
+        "python3" => "python",
+        "pwsh" => "powershell",
+        n => n,
+    }
+}
+
+pub fn runtimes(s: &str) -> HashSet<String> {
+    let requirement =
+        rx!(r"(?i)^(?:compatibility:|.*\b(?:requires?|prerequisites|requirements|install)\b)");
+    let mut declared = HashSet::new();
+    for line in s.lines() {
+        let all = requirement.is_match(line);
+        for m in rx!(r"(?i)\b(python3?|node|bash|sh|ruby|php|pwsh|powershell)\b(?:\.js)?(\s+v?\d+(?:\.\d+)*\+?)?").captures_iter(line) {
+            if all || m.get(2).is_some() {
+                declared.insert(runtime_name(&m[1].to_ascii_lowercase()).to_owned());
+            }
+        }
+    }
+    declared
+}
+
 pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> Vec<Link> {
+    let declared = runtimes(s);
     let mut links = vec![];
     let mut context = review::Context::default();
     let mut marker = "";
@@ -38,10 +62,18 @@ pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> V
             let runtime = rx!(r"(?i)(?:^|[ `])(python3?|node|ruby|php|pwsh|powershell|bash|sh) +$")
                 .captures(command)
                 .map(|v| v[1].to_lowercase())
-                .filter(|_| active);
+                .filter(|name| {
+                    active
+                        && !declared.contains(runtime_name(name))
+                        && !(&m[3] == "references" && m[2].ends_with(".md"))
+                });
             let direct = active
                 && &m[3] == "scripts"
                 && m[2].starts_with("./")
+                && !m[2]
+                    .trim_end_matches(['.', ',', ';', ':'])
+                    .to_ascii_lowercase()
+                    .ends_with(".ps1")
                 && (command.trim().is_empty()
                     || rx!(r"(?i)(?:^| )(?:run|execute) +$").is_match(command));
             links.push(Link {

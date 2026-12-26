@@ -47,6 +47,9 @@ impl Context {
         }
         !(t.starts_with(['#', '\'', '"']) || t.starts_with("//"))
     }
+    pub fn fenced(&self) -> bool {
+        self.fence.is_some()
+    }
     pub fn unguarded(&mut self, line: &str) -> bool {
         let t = line.trim();
         let indent = line.len() - line.trim_start().len();
@@ -84,7 +87,14 @@ impl Context {
         true
     }
 }
-pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut Vec<Issue>) {
+pub fn line_checks(
+    unguarded: bool,
+    illustration: bool,
+    line: &str,
+    ext: &str,
+    num: usize,
+    out: &mut Vec<Issue>,
+) {
     let mut add =
         |id: &str, pos: usize| out.push(issue(id, num, line[..pos].chars().count() + 1, ""));
     let t = line.trim_start();
@@ -100,7 +110,7 @@ pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut
             (
                 "QUALITY_POINTER",
                 rx!(
-                    r"(?i)^(?:[-*] )?(?:read|see|consult|load) (?:`?references/\S+|\[.+?\]\(references/[^)]+\))(?: for (?:more )?(?:details|information))?\.?$"
+                    r"(?i)^(?:[-*] )?(?:read|see|consult|load) (?:`?references/\S+|\[[^\]]+\]\(references/[^)]+\)(?:,\s*\[[^\]]+\]\(references/[^)]+\))*)(?: for (?:more )?(?:details|information))?\.?$"
                 ),
             ),
             (
@@ -110,6 +120,9 @@ pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut
                 ),
             ),
         ] {
+            if id == "QUALITY_SCAFFOLD" && illustration && t.trim_end().ends_with("...") {
+                continue;
+            }
             if re.is_match(t) {
                 add(id, offset)
             }
@@ -122,7 +135,7 @@ pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut
         ),
         (
             "PORTABILITY_SEPARATOR",
-            rx!(r"(?i)\b(?:scripts|references|assets|[a-z]:)\\"),
+            rx!(r"(?i)\b(?:scripts|references|assets|[a-z]:)\\{1,2}[\w-]"),
         ),
         (
             "SEC_TRANSFER",
@@ -137,7 +150,25 @@ pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut
             ),
         ),
     ] {
-        if let Some(m) = re.find(line) {
+        if ext == "md" {
+            if id == "PORTABILITY_HOME"
+                && rx!(r"(?i)^(?:[-*] )?(?:⛔\s*)?(?:\*\*)?(?:never|avoid|do not)\b").is_match(t)
+            {
+                continue;
+            }
+            // Escaping guides show both the literal and the encoded spelling.
+            if id == "PORTABILITY_SEPARATOR"
+                && line.contains(r"\\")
+                && (line.contains(r"\[") || rx!(r"(?i)\b[a-z]:\\\w").is_match(line))
+            {
+                continue;
+            }
+        }
+        if let Some(m) = re.find_iter(line).find(|m| {
+            id != "PORTABILITY_SEPARATOR"
+                || ext != "md"
+                || !rx!(r"(?i)\b(?:never|avoid|do not) +`?$").is_match(&line[..m.start()])
+        }) {
             add(id, m.start())
         }
     }
@@ -155,14 +186,30 @@ pub fn line_checks(unguarded: bool, line: &str, ext: &str, num: usize, out: &mut
         }
         _ => return,
     };
-    if let Some(m) = prompt.captures(line).and_then(|v| v.get(1)) {
+    if let Some(m) = prompt.captures(line).and_then(|v| v.get(1))
+        && (ext != "md" || !rx!(r"(?i)(?:e\.g\.|for example),?\s*`?$").is_match(&line[..m.start()]))
+    {
         add("QUALITY_INTERACTIVE", m.start())
     }
 }
 pub fn side_effect(body: &str, start: usize) -> Option<Issue> {
     let mut ctx = Context::default();
+    let mut descriptive = false;
     for (i, line) in body.lines().enumerate() {
-        if !ctx.active(line, "md") {
+        let active = ctx.active(line, "md");
+        if !ctx.fenced()
+            && let Some(h) = rx!(r"^#{1,6}\s+(.+)$").captures(line.trim())
+        {
+            descriptive =
+                rx!(r"(?i)^(?:triggers?|activation phrases|what gets blocked|blocked commands):?$")
+                    .is_match(&h[1]);
+        }
+        if !active
+            || (descriptive
+                && !ctx.fenced()
+                && rx!(r"(?i)^[-*] +(?:`?(?:git |npm |gh |terraform )|deploy |publish |send )")
+                    .is_match(line.trim_start()))
+        {
             continue;
         }
         let approval = rx!(

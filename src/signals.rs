@@ -42,11 +42,33 @@ fn cleanup(line: &str, name: &str) -> bool {
     })
 }
 pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
-    let mut out = vec![];
+    inspect(s, ext, false, None).issues
+}
+
+#[derive(Default)]
+pub struct Evidence {
+    pub issues: Vec<Issue>,
+    pub wrappers: HashSet<String>,
+    pub deferred: Vec<Issue>,
+}
+
+pub fn inspect(
+    s: &str,
+    ext: &str,
+    template: bool,
+    inherited: Option<&HashSet<String>>,
+) -> Evidence {
+    let mut evidence = Evidence::default();
+    let Evidence {
+        issues: out,
+        wrappers,
+        deferred,
+    } = &mut evidence;
+    let js = matches!(ext, "js" | "mjs" | "cjs" | "ts");
+    let mut printing = false;
     let md = ext == "md";
     let bash = matches!(ext, "sh" | "bash");
     let mut context = review::Context::default();
-    let mut wrappers = HashSet::new();
     let ctx = if bash {
         shell::evidence(s)
     } else {
@@ -55,7 +77,7 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
     let risky = if md { md_risk() } else { risk() };
     let (mut temp, mut continued, mut argument, mut example) = ("", false, false, false);
     for (i, line) in s.split('\n').enumerate() {
-        if out.len() > 100_000 {
+        if out.len() + deferred.len() > 100_000 {
             break;
         }
         let num = i + 1;
@@ -113,7 +135,14 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
                 "md" | "sh" | "bash" | "py" | "js" | "ts" | "mjs" | "cjs" | "ps1"
             )
         {
-            review::line_checks(context.unguarded(line), line, ext, num, &mut out);
+            review::line_checks(
+                context.unguarded(line),
+                template || context.fenced(),
+                line,
+                ext,
+                num,
+                out,
+            );
         }
         if md && active && wrappers.len() < 16 {
             // A document can explicitly define a runner as shorthand for a bundled script.
@@ -172,13 +201,43 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
         if let Some(m) = privilege().find(line) {
             emit("SEC_PRIVILEGE", m.start(), "")
         }
-        if (active || c.help)
-            && let Some(m) = pin()
-                .find_iter(line)
-                .find(|m| !wrappers.contains(m.as_str().trim_end_matches([' ', '\t', '`', ';'])))
-        {
-            emit("QUALITY_SCRIPT_PIN", m.start(), "")
+        // A multiline console message can show a command without invoking it.
+        let mut literal_end = 0;
+        if js {
+            let text = if printing {
+                Some(line)
+            } else {
+                trim.strip_prefix("console.log(`")
+            };
+            if let Some(text) = text {
+                let end = text.find('`').into_iter().chain(text.find("${")).min();
+                printing = end.is_none();
+                literal_end = line.len() - text.len() + end.unwrap_or(text.len());
+            }
+        }
+        if active || c.help {
+            let mut pending = false;
+            for m in pin().find_iter(line).filter(|m| m.start() >= literal_end) {
+                let cmd = m.as_str().trim_end_matches([' ', '\t', '`', ';']);
+                if wrappers.contains(cmd) {
+                    continue;
+                }
+                if inherited.is_some_and(|names| names.contains(cmd)) {
+                    if !pending {
+                        deferred.push(issue(
+                            "QUALITY_SCRIPT_PIN",
+                            num,
+                            line[..m.start()].chars().count() + 1,
+                            "",
+                        ));
+                        pending = true;
+                    }
+                    continue;
+                }
+                emit("QUALITY_SCRIPT_PIN", m.start(), "");
+                break;
+            }
         }
     }
-    out
+    evidence
 }

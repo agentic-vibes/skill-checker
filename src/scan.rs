@@ -32,6 +32,8 @@ pub struct Scan<'a> {
     scope: usize,
     prefix: String,
     pub input: String,
+    pub direct: HashSet<String>,
+    pub deferred_pins: HashMap<String, Vec<Issue>>,
     pub shebangs: HashMap<String, bool>,
     pub edges: BTreeMap<String, Vec<(String, usize)>>,
     pub reached: HashSet<String>,
@@ -161,6 +163,8 @@ impl Catalog {
             scope,
             input: rel.clone(),
             selector,
+            direct: HashSet::new(),
+            deferred_pins: HashMap::new(),
             shebangs: HashMap::new(),
             edges: BTreeMap::new(),
             reached: HashSet::new(),
@@ -599,7 +603,11 @@ impl Scan<'_> {
                 "",
             )
         }
-        let mut issues = signals::scan(&data, "md");
+        let signals::Evidence {
+            mut issues,
+            wrappers,
+            ..
+        } = signals::inspect(&data, "md", false, None);
         for r in &self.c.custom {
             if d.body.contains(&r.pattern) != (r.kind == "required") {
                 issues.push(issue(&r.id, 0, 0, ""))
@@ -625,7 +633,7 @@ impl Scan<'_> {
         }
         let links = parse::markdown(d.body, d.start, self.c, &mut issues);
         self.issues(p, issues);
-        let manifest_guard = self.walk(p, links, &mut m, &norm);
+        let manifest_guard = self.walk(p, links, &mut m, &norm, &wrappers);
         if !manifest_guard
             && !d.manual
             && let Some(hit) = review::side_effect(d.body, d.start)
