@@ -1,6 +1,6 @@
 # Rust beta.8 verification
 
-The reference was the in-progress Go beta.8 with levels and shell rules. The published Homebrew beta.7 was a separate baseline. Install instructions continue to use beta.7 until a new release is published.
+The reference was the in-progress Go beta.8 with levels and shell rules. The published Homebrew beta.7 was a separate baseline.
 
 ## AI Olympus
 

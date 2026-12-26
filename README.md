@@ -11,18 +11,20 @@ Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building 
 
 ## Installation
 
-The [v0.1.0-beta.7 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.7) supplies all packages below. Beta 7 recognizes more Bash cleanup handlers and test fixtures. It warns when a retry loop removes a lock after a numeric threshold (`SEC_LOCK_RECLAIM`). See the [comparison with beta 6](docs/beta7-results.md). If you use exceptions, review fingerprints for findings whose rule or message changed.
+The [v0.1.0-beta.8 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.8) includes the Rust CLI for all supported platforms. Run `skill-checker --version` after installation. It should print `skill-checker 0.1.0-beta.8`.
+
+Beta 8 adds four analysis levels and warns about early variable expansion in Bash cleanup traps (`SEC_TRAP_QUOTING`). It also improves lock checks and recognizes more literal command examples. When upgrading, review exceptions for findings whose rule or message changed.
 
 <a id="install-with-a-package-manager"></a>
 
 ### Debian and Ubuntu with apt-get
 
-Run these commands in an empty directory with `curl` installed. They select [AMD64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_linux_amd64.deb) or [ARM64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_linux_arm64.deb) and check the package against [SHA256SUMS.deb](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/SHA256SUMS.deb) before installation.
+Run these commands in an empty directory with `curl` installed. They select [AMD64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_linux_amd64.deb) or [ARM64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_linux_arm64.deb) and check the package against [SHA256SUMS.deb](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/SHA256SUMS.deb) before installation.
 
 ```sh
 (
   set -eu
-  tag=v0.1.0-beta.7
+  tag=v0.1.0-beta.8
   base="https://github.com/agentic-vibes/skill-checker/releases/download/$tag"
   file="skill-checker_${tag}_linux_$(dpkg --print-architecture).deb"
   curl -fsSLo "$file" "$base/$file"
@@ -63,13 +65,13 @@ To upgrade an existing installation, run `scoop update` followed by `scoop updat
 
 ### Install from GitHub Releases
 
-Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
+Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
 
 | Platform | x86-64 (AMD64) | ARM64 |
 | --- | --- | --- |
-| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_darwin_arm64.tar.gz) |
-| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_linux_arm64.tar.gz) |
-| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_windows_arm64.zip) |
+| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_darwin_arm64.tar.gz) |
+| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_linux_arm64.tar.gz) |
+| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_windows_arm64.zip) |
 
 #### macOS and Linux
 
@@ -78,7 +80,7 @@ Open a terminal in the download directory. This example uses Apple Silicon. For 
 ```sh
 (
   set -eu
-  file=skill-checker_v0.1.0-beta.7_darwin_arm64.tar.gz
+  file=skill-checker_v0.1.0-beta.8_darwin_arm64.tar.gz
   expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS)
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$file")
@@ -102,12 +104,12 @@ Add the `export` line to your shell profile if that directory is missing from `P
 Open PowerShell in the download directory. For ARM64, change `windows_amd64` to `windows_arm64`.
 
 ```powershell
-$file = 'skill-checker_v0.1.0-beta.7_windows_amd64.zip'
+$file = 'skill-checker_v0.1.0-beta.8_windows_amd64.zip'
 $entry = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
 if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
     throw 'Missing or mismatched SHA-256 checksum'
 }
-$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.7'
+$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.8'
 Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
 $env:Path = "$bin;$env:Path"
 skill-checker --version
@@ -117,7 +119,7 @@ Add the directory printed by `$bin` to your user `Path` for future sessions.
 
 ### Build from source
 
-Run from the repository root. The source build is beta.8. The installation instructions above target the published beta.7. Use `./target/release/skill-checker` in the examples below when running the local build.
+Run from the repository root. Use `./target/release/skill-checker` in the examples below when running the local build.
 
 ```sh
 cargo build --locked --release

@@ -1,16 +1,16 @@
 {
-    "version": "0.1.0-beta.7",
+    "version": "0.1.0-beta.8",
     "description": "Offline Agent Skills validator",
     "homepage": "https://github.com/agentic-vibes/skill-checker",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_windows_amd64.zip",
-            "hash": "3d2869c6d8b3fb1a18f7c7a9dd533b5ba6d7c0963ec60ca9bd1f3a662082b754"
+            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_windows_amd64.zip",
+            "hash": "7593bec60493bf043af74c346ae1fdc8e7fb9e13583470f9669c2a2d80e43724"
         },
         "arm64": {
-            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.7/skill-checker_v0.1.0-beta.7_windows_arm64.zip",
-            "hash": "484a38c7a12743382067ef292cf7922e44830c4c45ded62709435fccb4e893b1"
+            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.8/skill-checker_v0.1.0-beta.8_windows_arm64.zip",
+            "hash": "14197f70c46016578436f423450e4993ea739355d2614381a2925d647a55857d"
         }
     },
     "bin": "skill-checker.exe"
