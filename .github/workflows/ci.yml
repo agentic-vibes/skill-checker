@@ -96,15 +96,6 @@ jobs:
           path: dist
       - run: cargo run --locked --manifest-path xtask/Cargo.toml -- --assemble
       - run: cd dist && sha256sum -c SHA256SUMS
-      - name: Package Linux binaries for apt-get
-        run: |
-          tag=$(sed -n 's/^version = "\(.*\)"/v\1/p' Cargo.toml)
-          for arch in amd64 arm64; do
-            bash scripts/build-deb.sh "$tag" "$arch"
-          done
-          cd dist
-          sha256sum -- skill-checker_*.deb > SHA256SUMS.deb
-          sha256sum -c SHA256SUMS.deb
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: dry-release

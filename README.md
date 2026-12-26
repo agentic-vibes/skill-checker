@@ -11,120 +11,17 @@ Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building 
 
 ## Installation
 
-The [v0.1.0-beta.9 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) includes the Rust CLI for all supported platforms. Run `skill-checker --version` after installation. It should print `skill-checker 0.1.0-beta.9`.
-
-Beta 9 adds dependency graphs, estimated context budgets and checks for unattended scripts, broad permissions and overlapping skills. If you use `QUALITY_SCRIPT_PIN` for prompts, [migrate those policies and suppressions](docs/distribution-review.md#content-and-unattended-execution) to `QUALITY_INTERACTIVE`.
-
-<a id="install-with-a-package-manager"></a>
-
-### Debian and Ubuntu with apt-get
-
-Run these commands in an empty directory with `curl` installed. They select [AMD64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_linux_amd64.deb) or [ARM64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_linux_arm64.deb) and check the package against [SHA256SUMS.deb](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/SHA256SUMS.deb) before installation.
+Save [install-skill-checker.sh](scripts/install-skill-checker.sh) from a trusted checkout in your project root. Review and commit the script so developers, AI agents and CI use the same release. It pins [v0.1.0-beta.9](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) and the SHA-256 digest for each platform.
 
 ```sh
-(
-  set -eu
-  tag=v0.1.0-beta.9
-  base="https://github.com/agentic-vibes/skill-checker/releases/download/$tag"
-  file="skill-checker_${tag}_linux_$(dpkg --print-architecture).deb"
-  curl -fsSLo "$file" "$base/$file"
-  curl -fsSLo SHA256SUMS.deb "$base/SHA256SUMS.deb"
-  expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS.deb)
-  actual=$(sha256sum "$file")
-  test "$expected" = "${actual%% *}"
-  sudo apt-get install "./$file"
-  /usr/bin/skill-checker --version
-)
+sh install-skill-checker.sh
+./.tools/skill-checker --version
+./.tools/skill-checker check skills/
 ```
 
-This installs a local package without adding an APT source. To upgrade, repeat the steps with a newer release tag. To uninstall, run `sudo apt-get remove skill-checker`.
+Installation needs curl, a SHA-256 utility and tar on macOS and Linux. On Windows run the commands in Git Bash with PowerShell available. From PowerShell use `./.tools/skill-checker.exe` after installation. No PHP, Node.js or system-wide installation is required.
 
-### Homebrew on macOS and Linux
-
-The project maintains its own [formula](Formula/skill-checker.rb) outside Homebrew Core. Review the tap before adding it.
-
-```sh
-brew tap agentic-vibes/skill-checker https://github.com/agentic-vibes/skill-checker.git
-brew install agentic-vibes/skill-checker/skill-checker
-skill-checker --version
-```
-
-To upgrade an existing installation, run `brew update` followed by `brew upgrade agentic-vibes/skill-checker/skill-checker`.
-
-### Scoop on Windows
-
-The project maintains its own [manifest](bucket/skill-checker.json) outside Scoop Main. Review the bucket before adding it.
-
-```powershell
-scoop bucket add agentic-vibes https://github.com/agentic-vibes/skill-checker.git
-scoop install agentic-vibes/skill-checker
-skill-checker --version
-```
-
-To upgrade an existing installation, run `scoop update` followed by `scoop update skill-checker`.
-
-### Install from GitHub Releases
-
-Download [SHA256SUMS](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/SHA256SUMS) and **one archive** into an empty directory. Choose ARM64 for Apple Silicon and x86-64 for Intel Macs. The binaries are unsigned and the macOS builds are not notarized.
-
-| Platform | x86-64 (AMD64) | ARM64 |
-| --- | --- | --- |
-| macOS | [darwin_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_darwin_amd64.tar.gz) | [darwin_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_darwin_arm64.tar.gz) |
-| Linux | [linux_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_linux_amd64.tar.gz) | [linux_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_linux_arm64.tar.gz) |
-| Windows | [windows_amd64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_windows_amd64.zip) | [windows_arm64](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.9/skill-checker_v0.1.0-beta.9_windows_arm64.zip) |
-
-#### macOS and Linux
-
-Open a terminal in the download directory. This example uses Apple Silicon. For another platform, set `file` to the exact archive name you downloaded. The commands verify the checksum before installing to `~/.local/bin`.
-
-```sh
-(
-  set -eu
-  file=skill-checker_v0.1.0-beta.9_darwin_arm64.tar.gz
-  expected=$(awk -v file="$file" '$2 == file { print $1 }' SHA256SUMS)
-  if command -v sha256sum >/dev/null 2>&1; then
-    actual=$(sha256sum "$file")
-  else
-    actual=$(shasum -a 256 "$file")
-  fi
-  if [ "$expected" != "${actual%% *}" ]; then
-    echo "Missing or mismatched SHA-256 checksum" >&2
-    exit 1
-  fi
-  tar -xzf "$file" skill-checker
-  mkdir -p "$HOME/.local/bin"
-  install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
-) && export PATH="$HOME/.local/bin:$PATH" && skill-checker --version
-```
-
-Add the `export` line to your shell profile if that directory is missing from `PATH` in new terminals.
-
-#### Windows (PowerShell)
-
-Open PowerShell in the download directory. For ARM64, change `windows_amd64` to `windows_arm64`.
-
-```powershell
-$file = 'skill-checker_v0.1.0-beta.9_windows_amd64.zip'
-$entry = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
-if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
-    throw 'Missing or mismatched SHA-256 checksum'
-}
-$bin = Join-Path $env:LOCALAPPDATA 'SkillChecker\v0.1.0-beta.9'
-Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
-$env:Path = "$bin;$env:Path"
-skill-checker --version
-```
-
-Add the directory stored in `$bin` to your user `Path` for future sessions.
-
-### Build from source
-
-Run from the repository root. Use `./target/release/skill-checker` in the examples below when running the local build.
-
-```sh
-cargo build --locked --release
-./target/release/skill-checker --version
-```
+The installer creates `.tools/.gitignore` when creating the directory. If you already have `.tools/`, ignore the binaries and temporary `.install-*/` directories yourself. Keep the executable out of Git. To upgrade, review the updated installer and run `sh install-skill-checker.sh --replace`. To uninstall, delete the project binary.
 
 ## Configuration
 
@@ -136,10 +33,10 @@ The checker follows links to shared `.inc` instructions. If a dispatcher selects
 
 ## Quick start
 
-From a repository with a `skills/` catalog, run `skill-checker check skills/`. Without a policy, each input directory establishes its own scan boundary. To try the [sample skill](testdata/good/SKILL.md) from a checkout of Skill Checker, run the following command at the repository root.
+From a repository with a `skills/` catalog, run `./.tools/skill-checker check skills/`. Without a policy, each input directory establishes its own scan boundary. To try the [sample skill](testdata/good/SKILL.md) from a checkout of Skill Checker, run the following command at the repository root.
 
 ```sh
-skill-checker check testdata/good
+./.tools/skill-checker check testdata/good
 ```
 
 ```json
@@ -151,9 +48,9 @@ skill-checker check testdata/good
 Use the [distribution review guide](docs/distribution-review.md) to choose a host profile, configure estimated token budgets and interpret script findings. Export the graph as JSON, Mermaid or DOT, or list the skills affected by a changed file.
 
 ```sh
-skill-checker check --profile claude-code --format json skills/
-skill-checker graph --format mermaid skills/
-skill-checker graph --changed shared/guide.md skills/
+./.tools/skill-checker check --profile claude-code --format json skills/
+./.tools/skill-checker graph --format mermaid skills/
+./.tools/skill-checker graph --changed shared/guide.md skills/
 ```
 
 See the [labeled public benchmark](docs/popular-skills.md#labeled-package-runner-benchmark) for measurement scope and limitations.
@@ -171,8 +68,8 @@ Pass a fingerprint from a row to `explain` with the same paths, profile, mode an
 For example, from the [pinned agent-browser checkout](https://github.com/vercel-labs/agent-browser/tree/335ab46ba904ae5f899f7024edbcd93d2464e705), the standard profile flags the extra `hidden` field on line 5. Options precede the fingerprint.
 
 ```sh
-skill-checker check --mode skill skills/agent-browser
-skill-checker explain --mode skill b2e86d50 skills/agent-browser
+./.tools/skill-checker check --mode skill skills/agent-browser
+./.tools/skill-checker explain --mode skill b2e86d50 skills/agent-browser
 ```
 
 Use `--verbose` for detailed findings, `--format json` for full metrics, `--format text` for the previous display or `--format github` for annotations. See [diagnostic fields and search limits](docs/rules.md#agent-diagnostics).
@@ -188,8 +85,8 @@ Use `--verbose` for detailed findings, `--format json` for full metrics, `--form
 Token counts are estimates. Review security warnings in context, since documented examples can trigger them. Static checks cannot predict whether an agent will activate a skill or use it safely.
 
 ```sh
-skill-checker rules explain SPEC_NAME
-skill-checker --help
+./.tools/skill-checker rules explain SPEC_NAME
+./.tools/skill-checker --help
 ```
 
 ## Documentation

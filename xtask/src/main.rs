@@ -76,8 +76,7 @@ fn main() -> Result<()> {
         .find_map(|s| s.strip_prefix("version = "))
         .ok_or("missing package version")?
         .trim_matches('"');
-    let mut brew = include_str!("../skill-checker.rb.in").replace("@version@", version);
-    let mut scoop = include_str!("../skill-checker.json.in").replace("@version@", version);
+    let mut pins = String::new();
     let mut sums = String::new();
     fs::create_dir_all(&out)?;
     let host = format!(
@@ -136,23 +135,51 @@ fn main() -> Result<()> {
             .map(|b| format!("{b:02x}"))
             .collect();
         sums.push_str(&format!("{hash}  {file}\n"));
-        brew = brew.replace(&format!("@{key}@"), &hash);
-        scoop = scoop.replace(&format!("@{key}@"), &hash);
+        pins.push_str(&format!("    {key}) expected={hash} ;;\n"));
         println!("{file}");
     }
     if sums.is_empty() {
         return Err("unsupported platform".into());
     }
-    if !native && only.is_none() {
-        fs::write(out.join("skill-checker.rb"), brew)?;
-        fs::write(out.join("skill-checker.json"), scoop)?;
+    if only.is_none() {
+        fs::write(
+            out.join("install-skill-checker.sh"),
+            installer(version, &pins)?,
+        )?;
     }
     fs::write(out.join("SHA256SUMS"), sums)?;
     Ok(())
 }
+// Keep the checked-in installer usable by itself. Regenerate the release pins
+// only after the actual archives are available, including for native tests.
+fn installer(version: &str, pins: &str) -> Result<String> {
+    let source = include_str!("../../scripts/install-skill-checker.sh").replace("\r\n", "\n");
+    let (header, tail) = source
+        .split_once("\nversion=")
+        .ok_or("missing installer version")?;
+    let (_, tail) = tail.split_once('\n').ok_or("missing installer body")?;
+    let marker = r#"case "${os}_$arch" in"#;
+    let (body, tail) = tail.split_once(marker).ok_or("missing installer pins")?;
+    let (_, footer) = tail
+        .split_once("\nesac")
+        .ok_or("missing end of installer pins")?;
+    Ok(format!(
+        "{header}\nversion={version}\n{body}{marker}\n{pins}esac{footer}"
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn project_installer_replaces_old_pins() {
+        let text = installer("1.2.3", "    linux_amd64) expected=abc ;;\n").unwrap();
+        assert!(text.contains("\nversion=1.2.3\n"));
+        assert!(text.contains("linux_amd64) expected=abc ;;\nesac"));
+        assert_eq!(text.matches(") expected=").count(), 1);
+        assert!(text.contains("Archive SHA-256 mismatch."));
+    }
+
     #[test]
     fn stable_archives() {
         for exe in ["skill-checker.exe", "skill-checker"] {

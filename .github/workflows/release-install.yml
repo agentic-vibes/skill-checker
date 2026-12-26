@@ -64,15 +64,12 @@ jobs:
           expected=$(awk -v file="$ARCHIVE" '$2 == file { print $1 }' SHA256SUMS)
           actual=$(sha256sum "$ARCHIVE")
           [[ "$expected" == "${actual%% *}" ]]
-          tar -xzf "$ARCHIVE" skill-checker
-          mkdir -p "$HOME/.local/bin"
-          install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
-          export PATH="$HOME/.local/bin:$PATH"
-          test "$(command -v skill-checker)" = "$HOME/.local/bin/skill-checker"
-          version=$(skill-checker --version)
+          mkdir .tools
+          tar -xzf "$ARCHIVE" -C .tools skill-checker
+          version=$(./.tools/skill-checker --version)
           echo "$version"
           test "$version" = "skill-checker ${TAG#v}"
-          skill-checker check "$GITHUB_WORKSPACE/testdata/good"
+          ./.tools/skill-checker check "$GITHUB_WORKSPACE/testdata/good"
 
       - name: Verify SHA-256, install and check sample on Windows
         if: runner.os == 'Windows'
@@ -84,12 +81,9 @@ jobs:
           if ($entry.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
               throw 'Missing or mismatched SHA-256 checksum'
           }
-          $bin = Join-Path $env:LOCALAPPDATA "SkillChecker\$env:TAG"
-          Expand-Archive -LiteralPath $file -DestinationPath $bin -ErrorAction Stop
-          $env:Path = "$bin;$env:Path"
-          if ((Get-Command skill-checker).Source -ne (Join-Path $bin 'skill-checker.exe')) { throw 'Wrong path' }
-          $version = skill-checker --version
+          Expand-Archive -LiteralPath $file -DestinationPath .tools -ErrorAction Stop
+          $version = ./.tools/skill-checker.exe --version
           Write-Host $version
           if ($LASTEXITCODE -ne 0 -or $version -cne "skill-checker $($env:TAG.Substring(1))") { throw 'Wrong version' }
-          skill-checker check (Join-Path $env:GITHUB_WORKSPACE 'testdata/good')
+          ./.tools/skill-checker.exe check (Join-Path $env:GITHUB_WORKSPACE 'testdata/good')
           if ($LASTEXITCODE -ne 0) { throw 'Sample failed' }
