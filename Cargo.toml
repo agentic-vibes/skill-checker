@@ -6,6 +6,7 @@ license = "MIT"
 description = "Offline static analysis for Agent Skills"
 
 [dependencies]
+agentic-vibes-update = { path = "updater", features = ["archives"] }
 cap-std = "4"
 globset = "0.4"
 percent-encoding = "2"
@@ -25,3 +26,8 @@ tempfile = "3"
 
 [profile.release]
 strip = true
+
+[workspace]
+members = ["updater"]
+default-members = [".", "updater"]
+exclude = ["xtask"]

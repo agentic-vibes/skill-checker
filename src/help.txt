@@ -6,6 +6,7 @@ skill-checker — offline Agent Skills validator
   skill-checker explain [options] FINGERPRINT [PATH...]    rescan, default .
   skill-checker rules list [--profile standard] [--verbose]
   skill-checker rules explain [--verbose] SPEC_NAME
+  skill-checker update [--check]    install or check for a stable GitHub release
   skill-checker --version | --help
 
 Options before paths:
