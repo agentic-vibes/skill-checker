@@ -11,7 +11,7 @@ Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building 
 
 ## Installation
 
-Save [install-skill-checker.sh](scripts/install-skill-checker.sh) from a trusted checkout in your project root. Review and commit the script so developers, AI agents and CI use the same release. It pins [v0.1.0-beta.9](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) and the SHA-256 digest for each platform.
+Save [install-skill-checker.sh](https://github.com/agentic-vibes/skill-checker/releases/download/v0.1.0-beta.10/install-skill-checker.sh) from the release assets in your project root. Review and commit the script so developers, AI agents and CI use the same release. It pins [v0.1.0-beta.10](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.10) and the SHA-256 digest for each platform.
 
 ```sh
 sh install-skill-checker.sh

@@ -69,7 +69,7 @@ Script scanning follows a limited set of literal local paths. Examples include s
 
 [Best practices](https://agentskills.io/skill-creation/best-practices) and [progressive disclosure](https://agentskills.io/client-implementation/adding-skills-support) inform QUALITY_BODY_EMPTY, QUALITY_BODY_LINES (500), QUALITY_BODY_TOKENS (5000), QUALITY_DESCRIPTION_TRIGGER (a short list of generic placeholders) and QUALITY_MARKDOWN_FENCE (unclosed backtick or tilde blocks). The fence heuristic handles up to three spaces of indentation and can miss nested list or quote contexts. QUALITY_SCRIPT_PIN covers package versions. QUALITY_INTERACTIVE covers prompts. See the [distribution review](distribution-review.md) for rule decisions, policy migration, profile revisions and known limitations.
 
-The following context affects advisory findings in source builds after beta.9.
+The following context affects advisory findings in beta.10.
 
 - QUALITY_RUNTIME accepts a named runtime with an explicit version in the skill or in the document making the call. A language label next to a Markdown guide is not an invocation. QUALITY_EXECUTABLE and QUALITY_SHEBANG apply to direct Unix scripts. PowerShell files use the PowerShell host.
 - QUALITY_SCRIPT_PIN recognizes an explicit “every `npx tool <task>` means `node ./scripts/local.mjs <task>`” definition in the skill and applies it to its Markdown guides under `references/`. Another skill using a shared guide must stand on its own. This checks command notation only. Review the wrapper separately to determine how it selects versions. Literal console output in JavaScript can also contain installation examples.
