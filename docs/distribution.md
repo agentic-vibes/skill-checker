@@ -1,6 +1,6 @@
 # Distribution
 
-The [beta 8 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.8) includes six archives with SHA256SUMS and two Debian packages with SHA256SUMS.deb. Replace version pins deliberately and review the diff, manifest and action commit together.
+The [beta 9 pre-release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) includes six archives with SHA256SUMS and two Debian packages with SHA256SUMS.deb. Replace version pins deliberately and review the diff, manifest and action commit together.
 
 ## Archives
 
@@ -10,7 +10,7 @@ On macOS or Linux, obtain SHA256SUMS and the corresponding archive from the same
 
 ```sh
 set -eu
-file=skill-checker_v0.1.0-beta.8_darwin_arm64.tar.gz
+file=skill-checker_v0.1.0-beta.9_darwin_arm64.tar.gz
 awk -v file="$file" '$2 == file { print }' SHA256SUMS | shasum -a 256 -c -
 tar xzf "$file" skill-checker
 install -m 755 skill-checker "$HOME/.local/bin/skill-checker"
@@ -20,7 +20,7 @@ skill-checker --version
 Use darwin_amd64 for Intel Macs and linux_amd64 or linux_arm64 for Linux. Linux can use `sha256sum -c -`. For Windows PowerShell, select windows_amd64 or windows_arm64.
 
 ```powershell
-$file = 'skill-checker_v0.1.0-beta.8_windows_amd64.zip'
+$file = 'skill-checker_v0.1.0-beta.9_windows_amd64.zip'
 $entries = @(Get-Content SHA256SUMS | Where-Object { ($_ -split '\s+')[1] -eq $file })
 if ($entries.Count -ne 1 -or (Get-FileHash $file -Algorithm SHA256).Hash -ne ($entries[0] -split '\s+')[0]) { throw 'Checksum mismatch' }
 Expand-Archive -Path $file -DestinationPath .\verified
@@ -34,12 +34,12 @@ Put the verified exe on PATH. The manifest detects corrupt downloads. A compromi
 The manual CI archive job builds both .deb files from the verified Linux archives. To reproduce that step on Ubuntu after running the Rust builder, use the following commands.
 
 ```sh
-bash scripts/build-deb.sh v0.1.0-beta.8 amd64
-bash scripts/build-deb.sh v0.1.0-beta.8 arm64
+bash scripts/build-deb.sh v0.1.0-beta.9 amd64
+bash scripts/build-deb.sh v0.1.0-beta.9 arm64
 (cd dist && sha256sum -- skill-checker_*.deb > SHA256SUMS.deb)
 ```
 
-Attach the two .deb files and SHA256SUMS.deb alongside the six archives and SHA256SUMS before publishing. The CLI keeps its original version. Debian uses `0.1.0~beta.8` so a stable version takes precedence. The packages contain the CLI and license notices and install no repository keys or upgrade services.
+Attach the two .deb files and SHA256SUMS.deb alongside the six archives and SHA256SUMS before publishing. The CLI keeps its original version. Debian uses `0.1.0~beta.9` so a stable version takes precedence. The packages contain the CLI and license notices and install no repository keys or upgrade services.
 
 The [Debian workflow](../.github/workflows/debian.yml) verifies package metadata, checks the checksum, installs with apt-get and checks the sample on native AMD64 and ARM64 runners after publication. A manual run takes a published tag. Enable `build` only to prepare tested package artifacts from an existing release's Linux tarballs. That mode does not change the release.
 
@@ -61,14 +61,14 @@ To upgrade an existing installation, use `brew update` followed by `brew upgrade
 
 Changes to the formula or bucket manifest trigger the corresponding [Homebrew](../.github/workflows/homebrew.yml) or [Scoop](../.github/workflows/scoop.yml) installation tests on pull requests and pushes to main. Each workflow also runs when its own YAML changes and supports manual runs. The tests use the checked-out manifest and download the archive it specifies. Homebrew runs on Linux AMD64. Scoop runs on Windows AMD64 and ARM64. Each installation must report the expected version and successfully check testdata/good.
 
-The [release installation workflow](../.github/workflows/release-install.yml) runs on publication of stable releases and pre-releases. Attach all archives and SHA256SUMS to the draft before publishing. Four native Linux and Windows runners cover AMD64 and ARM64. Each downloads the published assets, verifies the archive, installs the CLI and checks its path, version and sample skill. To repeat the checks, run the workflow manually with a published tag such as `v0.1.0-beta.8`.
+The [release installation workflow](../.github/workflows/release-install.yml) runs on publication of stable releases and pre-releases. Attach all archives and SHA256SUMS to the draft before publishing. Four native Linux and Windows runners cover AMD64 and ARM64. Each downloads the published assets, verifies the archive, installs the CLI and checks its path, version and sample skill. To repeat the checks, run the workflow manually with a published tag such as `v0.1.0-beta.9`.
 
 Pin the action to the reviewed release commit from the canonical repository. The action commit pins the installer code. The required version pins the archive. No floating latest version is accepted. See [GitHub guidance](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions).
 
 ```yaml
-- uses: agentic-vibes/skill-checker@4be07918c6adbf3b63fefc285323d2278a22771a
+- uses: agentic-vibes/skill-checker@c8f39eec31cd1a898bd54b82b5d0636bdc925f03
   with:
-    version: v0.1.0-beta.8
+    version: v0.1.0-beta.9
     path: skills/
     config: skill-checker.yaml
     profile: standard
@@ -83,6 +83,6 @@ With the reviewed binary already on PATH, this step needs no downloads.
 ```yaml
 - shell: bash
   run: |
-    test "$(skill-checker --version)" = "skill-checker 0.1.0-beta.8"
+    test "$(skill-checker --version)" = "skill-checker 0.1.0-beta.9"
     skill-checker check --format github --config skill-checker.yaml skills/
 ```

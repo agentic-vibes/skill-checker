@@ -1,6 +1,6 @@
 # Reviewing a skill before distribution
 
-These source-tree changes follow [beta.8](https://github.com/agentic-vibes/skill-checker/tree/036ef49145b355fc782c9b2f53ed9dda26564104). No release, new library or configuration discovery is required. Build with `cargo build --locked --release`. Run `rules list --verbose --profile PROFILE` for current severities and remediation. The [standard rules](rules.md) still apply unless a profile explicitly changes a field.
+The [beta.9 release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.9) follows [beta.8](https://github.com/agentic-vibes/skill-checker/tree/036ef49145b355fc782c9b2f53ed9dda26564104). See the [installation guide](../README.md#installation) for binaries. To build from source, run `cargo build --locked --release`. Run `rules list --verbose --profile PROFILE` for current severities and remediation. The [standard rules](rules.md) still apply unless a profile explicitly changes a field.
 
 ## Content and unattended execution
 
