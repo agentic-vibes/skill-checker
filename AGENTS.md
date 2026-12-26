@@ -1,15 +1,15 @@
 # Working on Skill Checker
 
-Reproduce the request at the CLI first. Keep cmd thin. internal/cli owns flags and exits,
-config owns explicit local policy, discovery bounds reads, parser tracks source positions,
-rules owns the registry and predicates, checker coordinates graphs, report renders model values.
+Reproduce the request at the CLI first. Keep src/main.rs thin. It owns flags and exits,
+config owns explicit local policy, scan bounds reads, parse tracks source positions,
+spec and signals check rules, graph tracks references and report renders findings.
 Keep consumer names and policy out of runtime code.
 
 Treat content as hostile data. No network, child processes, repository imports, writes,
 automatic config discovery or secret-bearing diagnostics in the checker. Bound work,
 fail incomplete scans with 2 and sort results. Document changes to flags, JSON, sources
-and dependencies. Add positive and negative behavior tests per rule and run gofmt,
-go vet ./..., go test -race ./... and the built CLI before handing off.
+and dependencies. Add positive and negative behavior tests per rule and run cargo fmt --check,
+cargo clippy --locked --all-targets -- -D warnings, cargo test --locked (also for xtask) and the built CLI before handing off.
 
 ## Bug fixes
 

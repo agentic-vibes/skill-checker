@@ -71,6 +71,19 @@ Run `skill-checker check --config policy.yaml skills` with a repository-root pol
 
 The example shows the defaults. Depth covers directory and graph recursion (1–128). Files bounds both enumerated entries and file reads separately (1–100000). Bytes limits each text input (1–8388608). Other ceilings include 128 MiB of cumulative reads, two million visited links and 100000 findings. Limit exhaustion yields incomplete output. YAML policy restricts documents to 64 KiB, unique text keys, nesting up to 20 and no custom tags, aliases or anchors. Invalid syntax and unsupported YAML forms in skills are format findings.
 
-The scanner uses Go os.Root, rejects symlinks under that root, blocks absolute reference paths, traversal outside the boundary, special files and .env-prefixed components. Review immutable local snapshots. Do not mount untrusted devices or sensitive files under a scan root. Hard links, mount boundaries and concurrent filesystem changes are outside the threat model. The scanner follows Markdown and reads linked text in .md, .markdown, .txt, .py, .js, .ts, .sh, .yaml, .yml, .json, .rb, .go, .php and .jq files. Other linked assets get existence checks. Unreferenced scripts are never executed or imported.
+The scanner uses `cap-std` directory handles, rejects symlinks under that root, blocks absolute reference paths, traversal outside the boundary, special files and .env-prefixed components. Review immutable local snapshots. Do not mount untrusted devices or sensitive files under a scan root. Hard links, mount boundaries and concurrent filesystem changes are outside the threat model. The scanner follows Markdown and reads linked text in .md, .markdown, .inc, .txt, .py, .js, .ts, .sh, .yaml, .yml, .json, .rb, .go, .php and .jq files. Other linked assets get existence checks. Unreferenced scripts are never executed or imported.
 
 Secret detection covers selected token shapes only. Reports mask those shapes and sanitize control characters. Keep reports private when paths or policy messages are sensitive. Static warnings can describe documentation, negative examples or generated resources. Review them before adopting a stricter threshold.
+
+## Analysis levels in beta.8
+
+Use the top-level YAML field `level: 1` or pass `--level 1` to `check`. The CLI overrides the policy level. Explicit rule severities take precedence over promotion.
+
+| Level | Warnings promoted to errors |
+| --- | --- |
+| 0 (default) | None |
+| 1 | SEC_TRAP_QUOTING and SEC_LOCK_RECLAIM |
+| 2 | All security warnings |
+| 3 | All warnings |
+
+`--fail-on warning` changes the exit threshold independently. It preserves the reported severities.

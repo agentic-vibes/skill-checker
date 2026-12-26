@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Exercise the installer against local artifacts, including a corrupt download.
 set -euo pipefail
-export VERSION=v0.1.0-beta.7 TARGET=testdata/good CONFIG='' PROFILE='' FAIL_ON='' FORMAT=github
+export VERSION=v0.1.0-beta.8 TARGET=testdata/good CONFIG='' PROFILE='' FAIL_ON='' FORMAT=github
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export ARCHIVES="$work/artifacts"
-go run ./scripts --native --out "$ARCHIVES"
+cargo run --locked --manifest-path xtask/Cargo.toml -- --native --out "$ARCHIVES"
 cat > "$work/curl" <<'MOCK'
 #!/usr/bin/env bash
 set -eu

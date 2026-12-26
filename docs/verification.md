@@ -1,5 +1,7 @@
 # Beta verification
 
+See [beta.8 verification](beta8-results.md) for the current Rust test commands and comparison with Go. The records below describe earlier revisions.
+
 ## Beta 7 CLI verification
 
 See the [beta 6 and beta 7 comparison](beta7-results.md) for the repeated CLI runs and the separate shared instruction policy.

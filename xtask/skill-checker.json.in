@@ -1,0 +1,17 @@
+{
+    "version": "@version@",
+    "description": "Offline Agent Skills validator",
+    "homepage": "https://github.com/agentic-vibes/skill-checker",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v@version@/skill-checker_v@version@_windows_amd64.zip",
+            "hash": "@windows_amd64@"
+        },
+        "arm64": {
+            "url": "https://github.com/agentic-vibes/skill-checker/releases/download/v@version@/skill-checker_v@version@_windows_arm64.zip",
+            "hash": "@windows_arm64@"
+        }
+    },
+    "bin": "skill-checker.exe"
+}

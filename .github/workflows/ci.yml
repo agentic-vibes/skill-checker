@@ -18,30 +18,25 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
-        with:
-          go-version-file: go.mod
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - run: |
-          files=$(gofmt -l cmd internal scripts)
-          if [[ -n "$files" ]]; then
-            printf '%s\n' "$files"
-            exit 1
-          fi
-      - run: go vet ./...
-      - run: go test -coverpkg=./internal/... -coverprofile=coverage.out ./...
-      - run: go tool cover -func=coverage.out
-      - run: go test -race ./...
+          cargo fmt --check
+          cargo fmt --manifest-path xtask/Cargo.toml --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --manifest-path xtask/Cargo.toml --locked --all-targets -- -D warnings
       - run: |
-          go build -o skill-checker.exe ./cmd/skill-checker
-          ./skill-checker.exe --version
-          ./skill-checker.exe rules list
-          ./skill-checker.exe check testdata/good
+          cargo test --locked
+          cargo test --locked --manifest-path xtask/Cargo.toml
+          cargo build --locked --release
+          target/release/skill-checker --version
+          target/release/skill-checker rules list
+          target/release/skill-checker check testdata/good
       - if: runner.os == 'Linux'
         run: |
-          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
-          staticcheck ./...
-          go test ./internal/parser -fuzz=FuzzDocument -fuzztime=10s
-          go test ./internal/checker -fuzz=FuzzPath -fuzztime=10s
+          FUZZ_SECONDS=20 cargo test --locked --release fuzz_document_and_path
+          cargo test --locked --release benchmark -- --ignored --nocapture --test-threads=1
+          rustup component add llvm-tools-preview
+          bash scripts/coverage.sh
       - id: fixture
         run: bash scripts/test-action.sh
       - name: Smoke test composite action with the verified local archive
@@ -49,22 +44,61 @@ jobs:
         env:
           BASH_ENV: ${{ steps.fixture.outputs.shell_env }}
         with:
-          version: v0.1.0-beta.7
+          version: v0.1.0-beta.8
           path: testdata/good
-  archives:
+
+  package:
     if: github.event_name == 'workflow_dispatch'
     needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, target: x86_64-unknown-linux-gnu}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - {os: windows-latest, target: x86_64-pc-windows-msvc}
+          - {os: windows-11-arm, target: aarch64-pc-windows-msvc}
+          - {os: ubuntu-latest, target: x86_64-apple-darwin}
+          - {os: ubuntu-latest, target: aarch64-apple-darwin}
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+      - if: endsWith(matrix.target, 'apple-darwin')
+        run: |
+          python3 -m pip install --only-binary=:all: cargo-zigbuild==0.25.1 ziglang==0.15.2
+          echo "SKILL_CHECKER_ZIG=1" >> "$GITHUB_ENV"
+      - run: cargo run --locked --manifest-path xtask/Cargo.toml -- --target "$TARGET"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: archive-${{ matrix.target }}
+          path: dist/skill-checker_v*
+          if-no-files-found: error
+          retention-days: 1
+
+  archives:
+    if: github.event_name == 'workflow_dispatch'
+    needs: package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          go-version-file: go.mod
-      - run: go run ./scripts
+          pattern: archive-*
+          merge-multiple: true
+          path: dist
+      - run: cargo run --locked --manifest-path xtask/Cargo.toml -- --assemble
       - run: cd dist && sha256sum -c SHA256SUMS
       - name: Package Linux binaries for apt-get
         run: |
-          tag=$(sed -n 's/^const Version = "\(.*\)"/v\1/p' internal/model/model.go)
+          tag=$(sed -n 's/^version = "\(.*\)"/v\1/p' Cargo.toml)
           for arch in amd64 arm64; do
             bash scripts/build-deb.sh "$tag" "$arch"
           done

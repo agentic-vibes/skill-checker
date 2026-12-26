@@ -91,16 +91,13 @@ Reviewed [Claude Code Skills](https://code.claude.com/docs/en/skills) and [OpenA
 - CLAUDE_FIELD rejects invalid supported field types. CLAUDE_EXTENSION reports recognized host features. Supported fields are disable-model-invocation, user-invocable, argument-hint, model, agent, context (fork), hooks and tool list or comma extensions. Hook checks cover event lists, nested hooks, type and required command text for command hooks. No event semantics, permissions or execution are inferred.
 - CODEX_MANIFEST checks the optional YAML mapping, text interface values, icon_small and icon_large paths relative to the skill, policy.allow_implicit_invocation boolean and dependencies.tools with text type and value. No tool availability checks.
 
+## Shell checks in beta.8
+
+- SEC_TRAP_QUOTING warns when a double-quoted trap expands a cleanup variable during registration. An apostrophe in the expanded path can break the command when Bash parses it again. Delay expansion until cleanup and quote the variable there.
+- SEC_LOCK_RECLAIM warns about deleting a lock after a failed acquisition or a bounded retry loop. A timeout alone does not establish that the owner exited. A recognized owner or stale-lock guard can leave a generic removal warning.
+- SEC_TEMP_CLEANUP follows simple temporary directory assignments and aliases. Reassignments and branches invalidate that inference.
+- SEC_COMMAND_EXAMPLE recognizes literal examples in quoted standalone `cat` here-documents and explicitly marked destructive Git examples. Piping the here-document to a shell changes the risk. These checks use syntax and cannot prove runtime safety.
+
 ## Dependencies
 
-Go 1.27.5 was selected from [stable downloads](https://go.dev/dl/) on the review date. Direct modules below are pinned with go.sum checksums. Dates come from module release metadata. Review upstream changes, licenses and parity tests before updating.
-
-| Module | Release date | License | Purpose |
-| --- | --- | --- | --- |
-| github.com/yuin/goldmark v1.8.8 | 2026-12-16 | MIT | CommonMark AST and link definitions |
-| go.yaml.in/yaml/v3 v3.0.6 | 2026-10-13 | MIT and Apache-2.0 | Typed nodes and source positions |
-| golang.org/x/text v0.45.0 | 2026-12-09 | BSD-3-Clause | Unicode NFKC |
-| mvdan.cc/sh/v3 v3.15.0 | 2026-12-01 | BSD-3-Clause | Bash syntax tree for contextual command checks |
-| github.com/bmatcuk/doublestar/v4 v4.10.7 | 2026-11-22 | MIT | Recursive exclusion globs |
-
-See [third-party notices](../THIRD_PARTY_NOTICES). Staticcheck and the Python parity harness are development tools only.
+[Cargo.toml](../Cargo.toml) lists the runtime dependencies. Cargo.lock pins versions and checksums. The scanner uses cap-std for bounded reads, globset for exclusions, pulldown-cmark for Markdown, serde_yaml and yaml-rust2 for YAML and source positions, tree-sitter-bash for shell syntax and sha2 for fingerprints. Review [third-party notices](../THIRD_PARTY_NOTICES) and run compatibility tests when updating dependencies. Packaging has an independent [manifest](../xtask/Cargo.toml).

@@ -1,0 +1,330 @@
+{
+  "CATALOG_DUPLICATE_DESCRIPTION": {
+    "id": "CATALOG_DUPLICATE_DESCRIPTION",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Repeated description.",
+    "suggestion": "Distinguish activation contexts.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "CATALOG_DUPLICATE_NAME": {
+    "id": "CATALOG_DUPLICATE_NAME",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Duplicate name in catalog.",
+    "suggestion": "Give each skill a distinct name.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "CATALOG_SHADOW": {
+    "id": "CATALOG_SHADOW",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Name shadows another scope.",
+    "suggestion": "Check scope precedence.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "CLAUDE_EXTENSION": {
+    "id": "CLAUDE_EXTENSION",
+    "category": "compatibility",
+    "severity": "info",
+    "message": "Claude Code specific feature.",
+    "suggestion": "Check portability to other clients.",
+    "source": "https://code.claude.com/docs/en/skills"
+  },
+  "CLAUDE_FIELD": {
+    "id": "CLAUDE_FIELD",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Invalid Claude Code extension.",
+    "suggestion": "Check field type and supported values.",
+    "source": "https://code.claude.com/docs/en/skills"
+  },
+  "CODEX_MANIFEST": {
+    "id": "CODEX_MANIFEST",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Invalid agents/openai.yaml.",
+    "suggestion": "Check interface, policy and tool declarations.",
+    "source": "https://developers.openai.com/codex/skills"
+  },
+  "LAYOUT_ENTRY": {
+    "id": "LAYOUT_ENTRY",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Resource directory without a skill entry point.",
+    "suggestion": "Add SKILL.md if this is a skill or exclude a shared container from discovery.",
+    "source": "https://agentskills.io/specification"
+  },
+  "LAYOUT_NESTED": {
+    "id": "LAYOUT_NESTED",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Nested skill hidden by an enclosing skill.",
+    "suggestion": "Move the nested skill to a sibling directory or keep examples outside discovery.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "LAYOUT_RESOURCE": {
+    "id": "LAYOUT_RESOURCE",
+    "category": "quality",
+    "severity": "error",
+    "message": "Invalid resource directory.",
+    "suggestion": "Use a lowercase directory for scripts, references or assets.",
+    "source": "https://agentskills.io/specification"
+  },
+  "PORTABILITY_NAME": {
+    "id": "PORTABILITY_NAME",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Non-ASCII name.",
+    "suggestion": "Verify support on target clients.",
+    "source": "https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref"
+  },
+  "QUALITY_BODY_EMPTY": {
+    "id": "QUALITY_BODY_EMPTY",
+    "category": "quality",
+    "severity": "warning",
+    "message": "No instructions.",
+    "suggestion": "Describe how to perform the task.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_BODY_LINES": {
+    "id": "QUALITY_BODY_LINES",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Long instruction body.",
+    "suggestion": "Move details into references.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_BODY_TOKENS": {
+    "id": "QUALITY_BODY_TOKENS",
+    "category": "quality",
+    "severity": "warning",
+    "message": "High estimated context cost.",
+    "suggestion": "Load details on demand.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_DESCRIPTION_TRIGGER": {
+    "id": "QUALITY_DESCRIPTION_TRIGGER",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Generic description.",
+    "suggestion": "Describe the task and activation context.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_MARKDOWN_FENCE": {
+    "id": "QUALITY_MARKDOWN_FENCE",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Unclosed code fence.",
+    "suggestion": "Add a matching closing fence.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_SCRIPT_PIN": {
+    "id": "QUALITY_SCRIPT_PIN",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Possibly unpinned or interactive command.",
+    "suggestion": "Pin dependencies and use noninteractive options.",
+    "source": "https://agentskills.io/skill-creation/using-scripts"
+  },
+  "REF_CYCLE": {
+    "id": "REF_CYCLE",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Circular resource reference.",
+    "suggestion": "Break the reference loop.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "REF_DEPTH": {
+    "id": "REF_DEPTH",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Deep reference chain.",
+    "suggestion": "Link directly from instructions.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "REF_DYNAMIC": {
+    "id": "REF_DYNAMIC",
+    "category": "quality",
+    "severity": "info",
+    "message": "Dynamic path cannot be resolved.",
+    "suggestion": "Verify expansions manually.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "REF_ESCAPE": {
+    "id": "REF_ESCAPE",
+    "category": "security",
+    "severity": "error",
+    "message": "Unsafe path or symbolic link.",
+    "suggestion": "Use a regular file inside the authorized root.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "REF_EXTERNAL": {
+    "id": "REF_EXTERNAL",
+    "category": "quality",
+    "severity": "info",
+    "message": "Existing file outside the selected input.",
+    "suggestion": "Include the shared file when distributing the skill.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "REF_MISSING": {
+    "id": "REF_MISSING",
+    "category": "quality",
+    "severity": "error",
+    "message": "Missing local resource.",
+    "suggestion": "Correct the path or supply the file.",
+    "source": "https://agentskills.io/specification#file-references"
+  },
+  "RESOURCE_ORPHAN": {
+    "id": "RESOURCE_ORPHAN",
+    "category": "quality",
+    "severity": "info",
+    "message": "No static path from instructions.",
+    "suggestion": "Check indirect usage or link the resource.",
+    "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "SEC_COMMAND_EXAMPLE": {
+    "id": "SEC_COMMAND_EXAMPLE",
+    "category": "security",
+    "severity": "info",
+    "message": "Command in an example, prohibition or help message.",
+    "suggestion": "Keep the example separate from executable steps.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_DYNAMIC_COMMAND": {
+    "id": "SEC_DYNAMIC_COMMAND",
+    "category": "security",
+    "severity": "warning",
+    "message": "Dynamic command expression.",
+    "suggestion": "Review intent and restrict execution privileges.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_LOCK_RECLAIM": {
+    "id": "SEC_LOCK_RECLAIM",
+    "category": "security",
+    "severity": "warning",
+    "message": "Lock removed during acquisition without an apparent ownership check.",
+    "suggestion": "Verify that the holder is stale or stop waiting without removing the lock.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_PRIVILEGE": {
+    "id": "SEC_PRIVILEGE",
+    "category": "security",
+    "severity": "warning",
+    "message": "Elevated privileges requested.",
+    "suggestion": "Review intent and restrict execution privileges.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_RISKY_COMMAND": {
+    "id": "SEC_RISKY_COMMAND",
+    "category": "security",
+    "severity": "warning",
+    "message": "Potentially destructive command or remote execution.",
+    "suggestion": "Review intent and restrict execution privileges.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_SECRET_PATTERN": {
+    "id": "SEC_SECRET_PATTERN",
+    "category": "security",
+    "severity": "warning",
+    "message": "Potential credential [REDACTED].",
+    "suggestion": "Remove and rotate any genuine credential.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_TEMP_CLEANUP": {
+    "id": "SEC_TEMP_CLEANUP",
+    "category": "security",
+    "severity": "info",
+    "message": "Temporary path cleanup.",
+    "suggestion": "Verify the target at trap execution.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_TEST_DATA": {
+    "id": "SEC_TEST_DATA",
+    "category": "security",
+    "severity": "info",
+    "message": "Command in quoted test data.",
+    "suggestion": "Check that the test treats the input as data.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_TRAP_QUOTING": {
+    "id": "SEC_TRAP_QUOTING",
+    "category": "security",
+    "severity": "warning",
+    "message": "Cleanup path expanded into trap code before execution.",
+    "suggestion": "Use a handler with a quoted variable that stays in scope or encode the path with Bash printf %q.",
+    "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SPEC_ALLOWED_TOOLS": {
+    "id": "SPEC_ALLOWED_TOOLS",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid allowed tools.",
+    "suggestion": "List experimental tool names in a space-separated string.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_COMPATIBILITY": {
+    "id": "SPEC_COMPATIBILITY",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid compatibility.",
+    "suggestion": "Describe requirements in 1–500 characters.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_DESCRIPTION": {
+    "id": "SPEC_DESCRIPTION",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid description.",
+    "suggestion": "Supply 1–1024 characters of nonblank text.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_EXTRA_FIELD": {
+    "id": "SPEC_EXTRA_FIELD",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid extra field.",
+    "suggestion": "Remove the extension or choose a compatible profile.",
+    "source": "https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref"
+  },
+  "SPEC_FILE": {
+    "id": "SPEC_FILE",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid file.",
+    "suggestion": "Use exactly SKILL.md.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_FRONTMATTER": {
+    "id": "SPEC_FRONTMATTER",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid frontmatter.",
+    "suggestion": "Start with a YAML mapping between standalone --- lines. Use unique text keys and no anchors or tags.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_LICENSE": {
+    "id": "SPEC_LICENSE",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid license.",
+    "suggestion": "Use a text value.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_METADATA": {
+    "id": "SPEC_METADATA",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid metadata.",
+    "suggestion": "Use a mapping of text keys to text values. Quote numbers.",
+    "source": "https://agentskills.io/specification"
+  },
+  "SPEC_NAME": {
+    "id": "SPEC_NAME",
+    "category": "spec",
+    "severity": "error",
+    "message": "Missing or invalid name.",
+    "suggestion": "Match the directory using 1–64 lowercase letters or numbers with single internal hyphens.",
+    "source": "https://agentskills.io/specification"
+  }
+}

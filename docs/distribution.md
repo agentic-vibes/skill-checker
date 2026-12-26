@@ -4,7 +4,7 @@ The [beta 7 pre-release](https://github.com/agentic-vibes/skill-checker/releases
 
 ## Archives
 
-Run `go run ./scripts` with Go 1.27.5 to build all six targets. The builder uses CGO_ENABLED=0, trimpath, no VCS metadata, an empty build ID and stable archive headers. Each archive contains the executable and a LICENSE including dependency notices. `go run ./scripts --out another-directory` lets you compare manifests. The workflow_dispatch job retains dry artifacts only. No job creates tags, releases or external registry entries.
+Use `cargo run --locked --manifest-path xtask/Cargo.toml -- --native --out dist` to package the host build. Use `--target TRIPLE` in place of `--native` for a target with its Rust standard library, C compiler and linker installed. The manual CI workflow builds six targets separately, cross-compiles macOS on Linux with cargo-zigbuild, then runs `cargo run --locked --manifest-path xtask/Cargo.toml -- --assemble` over the collected archives in dist. Each archive contains the executable and a LICENSE including dependency notices. The workflow retains dry artifacts only. No job creates tags, releases or external registry entries.
 
 On macOS or Linux, obtain SHA256SUMS and the corresponding archive from the same reviewed [release](https://github.com/agentic-vibes/skill-checker/releases). Check the checksum before extracting. Example for Apple Silicon, using an existing user bin directory on PATH:
 
@@ -31,7 +31,7 @@ Put the verified exe on PATH. The manifest detects corrupt downloads. A compromi
 
 ## Debian packages
 
-The manual CI archive job builds both .deb files from the verified Linux archives. To reproduce that step on Ubuntu after running the Go builder, use the following commands.
+The manual CI archive job builds both .deb files from the verified Linux archives. To reproduce that step on Ubuntu after running the Rust builder, use the following commands.
 
 ```sh
 bash scripts/build-deb.sh v0.1.0-beta.7 amd64
@@ -47,7 +47,7 @@ The [Debian workflow](../.github/workflows/debian.yml) verifies package metadata
 
 The repository doubles as a [Homebrew tap](https://docs.brew.sh/Taps) and a [Scoop bucket](https://github.com/ScoopInstaller/Scoop/wiki/Buckets). See the [installation commands](../README.md#install-with-a-package-manager). Homebrew installs a formula on macOS and Linux. Scoop installs the Windows executable. Both select the published archive by CPU and pin its SHA-256 digest.
 
-For a new version, update the version constant, examples and installer tests together. Run a full build with `go run ./scripts`. The two generated manifests stay in dist until the release is available. Once the release installation checks pass, compare the published SHA256SUMS with the build manifest, review the URLs and hashes, then update the package sources in a separate commit.
+For a new version, update the version in Cargo.toml, examples and installer tests together. Run the manual CI workflow on the release revision. The two generated manifests stay in dist until the release is available. Once the release installation checks pass, compare the published SHA256SUMS with the build manifest, review the URLs and hashes, then update the package sources in a separate commit.
 
 ```sh
 cp dist/skill-checker.rb Formula/skill-checker.rb
@@ -55,7 +55,7 @@ cp dist/skill-checker.json bucket/skill-checker.json
 git diff -- Formula/skill-checker.rb bucket/skill-checker.json
 ```
 
-To upgrade an existing installation, use `brew update` followed by `brew upgrade agentic-vibes/skill-checker/skill-checker`, or `scoop update` followed by `scoop update skill-checker`. Go users can also run `go install github.com/agentic-vibes/skill-checker/cmd/skill-checker@v0.1.0-beta.7`.
+To upgrade an existing installation, use `brew update` followed by `brew upgrade agentic-vibes/skill-checker/skill-checker`, or `scoop update` followed by `scoop update skill-checker`.
 
 ## GitHub Actions
 

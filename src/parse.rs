@@ -1,0 +1,161 @@
+use super::*;
+use pulldown_cmark::{Event, LinkType, Parser, Tag};
+
+pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> Vec<Link> {
+    let mut links = vec![];
+    let mut marker = "";
+    let mut opening = 0;
+    let mut offsets = vec![];
+    let mut off = 0;
+    for (i, line) in s.split_inclusive('\n').enumerate() {
+        offsets.push(off);
+        off += line.len();
+        let l = line.trim_end_matches(['\n', '\r']);
+        let n = start + i;
+        if let Some(m) = rx!(r"^ {0,3}(`{3,}|~{3,})(.*)$").captures(l) {
+            let fence = m.get(1).unwrap().as_str();
+            if marker.is_empty() && (!fence.starts_with('`') || !m[2].contains('`')) {
+                marker = fence;
+                opening = n
+            } else if fence.starts_with(marker) && m[2].trim().is_empty() {
+                marker = ""
+            }
+            continue;
+        }
+        for m in rx!(r#"(^|[ \t`'"]|<this skill's directory>/)((?:\./)?(scripts|references|assets)[/\\][^\s`'"()]+)"#).captures_iter(l){
+ let before=&l[..m.get(2).unwrap().start()];
+ let explicit=&m[3]=="scripts"&&(before.trim().is_empty()||!marker.is_empty()||rx!(r#"(?i)(?:^|[ `])(?:run|execute|through|via|bash|sh|node|python3?|ruby|php) +[`'"]?$"#).is_match(before));
+ links.push(Link{relative:true,mention:!explicit,..Link::new(m[2].trim_end_matches(['.',',',';',':']),n)});
+ }
+        if marker.is_empty() {
+            for m in rx!(r"`([A-Za-z0-9_-]+\.md)`").captures_iter(l) {
+                links.push(Link {
+                    mention: true,
+                    ..Link::new(&m[1], n)
+                })
+            }
+        }
+        for prefix in c.aliases.keys().rev() {
+            let mut rest = l;
+            while let Some((a, z)) = rest.split_once(prefix) {
+                rest = z;
+                if !a.is_empty() && !a.ends_with(|ch| " \t`(>[\"'*".contains(ch)) {
+                    continue;
+                }
+                let tail = z.split(|ch| " \t`)]\"',;|".contains(ch)).next().unwrap();
+                if !tail.is_empty() {
+                    links.push(Link::new(
+                        &format!("{}{}", prefix, tail.trim_end_matches(['.', ':'])),
+                        n,
+                    ))
+                }
+            }
+        }
+    }
+    if !marker.is_empty() {
+        issues.push(issue("QUALITY_MARKDOWN_FENCE", opening, 0, ""))
+    }
+    for (e, range) in Parser::new(s).into_offset_iter() {
+        if let Event::Start(
+            Tag::Link {
+                link_type,
+                dest_url,
+                ..
+            }
+            | Tag::Image {
+                link_type,
+                dest_url,
+                ..
+            },
+        ) = e
+        {
+            let line = if matches!(link_type, LinkType::Autolink | LinkType::Email)
+                || s[range.start..].starts_with("[]")
+                || s[range.start..].starts_with("![]")
+            {
+                0
+            } else {
+                start
+                    + offsets
+                        .partition_point(|p| *p <= range.start)
+                        .saturating_sub(1)
+            };
+            links.push(Link::new(&dest_url, line))
+        }
+    }
+    links
+}
+pub fn imports(data: &str, ext: &str) -> Vec<Link> {
+    let python_j_q = rx!(
+        r##"["']jq["'].*["']-L["']\s*,\s*str\((?:HERE|SCRIPT_DIR|Path\(__file__\)\.resolve\(\)\.parent)\)"##
+    );
+    let python_import =
+        rx!(r##"^(?:from\s+\.?([A-Za-z_]\w*)\s+import\s+|import\s+([A-Za-z_]\w*)(?:\s|,|$))"##);
+    let php_import =
+        rx!(r##"\b__DIR__\s*\.\s*['"]/([a-zA-Z0-9_./-]+\.(?:php(?:\.fixture)?|py|sh|jq))['"]"##);
+    let jq_module = rx!(r##"\b(?:include|import)\s+"([a-zA-Z0-9_./+-]+)"\s*(?:;|as\s)"##);
+    let shell_path = rx!(
+        r##""(?:\$\{?([A-Za-z_]\w*)\}?|\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)|\$\(cd "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)" && pwd\))/([a-zA-Z0-9_./-]+\.(?:sh|py|php|jq))""##
+    );
+    let js_import = rx!(
+        r##"^(?:(?:import|export)\s+(?:[^;'"]+\s+from\s+)?|(?:[^\s;]+\s+[\w$]+\s*=\s*)?require\(\s*)['"](\.\.?/[a-zA-Z0-9_./-]+\.(?:js|ts|mjs|cjs))['"]"##
+    );
+    let shell_dir =
+        rx!(r##"^([A-Za-z_]\w*)="\$\(cd "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)" && pwd\)"$"##);
+    let mut links = vec![];
+    let mut dir = "";
+    for (i, l) in data.lines().enumerate() {
+        let line = l.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with("//") {
+            continue;
+        }
+        let mut add = |p: &str| {
+            links.push(Link {
+                mention: true,
+                import: true,
+                ..Link::new(p, i + 1)
+            })
+        };
+        let jq = match ext {
+            "py" => {
+                if let Some(m) = python_import.captures(line) {
+                    add(&format!("{}.py", m.get(1).or(m.get(2)).unwrap().as_str()))
+                }
+                line.contains("-L") && python_j_q.is_match(line)
+            }
+            "php" => {
+                for m in php_import.captures_iter(line) {
+                    add(&m[1])
+                }
+                false
+            }
+            "js" | "ts" | "mjs" | "cjs" => {
+                if let Some(m) = js_import.captures(line) {
+                    add(&m[1])
+                }
+                false
+            }
+            "sh" => {
+                if let Some(m) = shell_dir.captures(line) {
+                    dir = m.get(1).unwrap().as_str()
+                } else if line.strip_prefix(dir).is_some_and(|s| s.starts_with('=')) {
+                    dir = ""
+                }
+                for m in shell_path.captures_iter(line) {
+                    if m.get(1).is_none_or(|v| v.as_str() == dir) {
+                        add(&m[2])
+                    }
+                }
+                !dir.is_empty() && line.contains("jq ") && line.contains(&format!("-L \"${dir}\""))
+            }
+            "jq" => true,
+            _ => break,
+        };
+        if jq {
+            for m in jq_module.captures_iter(line) {
+                add(&format!("{}.jq", &m[1]))
+            }
+        }
+    }
+    links
+}

@@ -7,7 +7,7 @@ Skill Checker is a read-only static analyzer for Agent Skills. It checks catalog
 
 ## Requirements
 
-Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building from source requires Go 1.27.5.
+Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Building from source requires stable Rust, Cargo and a C compiler for the Bash parser.
 
 ## Installation
 
@@ -117,14 +117,16 @@ Add the directory printed by `$bin` to your user `Path` for future sessions.
 
 ### Build from source
 
-Run from the repository root. An existing `skill-checker` binary in that directory will be replaced. Use `./skill-checker` in the examples below when running the local build.
+Run from the repository root. The source build is beta.8. The installation instructions above target the published beta.7. Use `./target/release/skill-checker` in the examples below when running the local build.
 
 ```sh
-go build -o skill-checker ./cmd/skill-checker
-./skill-checker --version
+cargo build --locked --release
+./target/release/skill-checker --version
 ```
 
 ## Configuration
+
+In beta.8, use `--level 0` through `--level 3` to [promote warnings to errors](docs/configuration.md#analysis-levels-in-beta8). The default is 0. See the [Go and Rust comparison](docs/beta8-results.md) for examples.
 
 The CLI uses the `standard` profile and fails on errors by default. Pass `--config` to load a [local YAML policy](docs/configuration.md) for shared resources, severity levels or exceptions. When upgrading from beta 2, [add fingerprints to existing suppressions](docs/configuration.md#migrating-exceptions-from-beta-2).
 
@@ -191,8 +193,9 @@ The [100-skill comparison](docs/popular-skills.md) lists pinned GitHub revisions
 The [offline regression fixtures](testdata/regressions/README.md) include failing and corrected skills from seven catalog scenarios.
 
 ```sh
-go test ./...
-go test -race ./...
+cargo test --locked
+cargo test --locked --manifest-path xtask/Cargo.toml
+cargo test --locked --release benchmark -- --ignored --nocapture --test-threads=1
 ```
 
 ## License

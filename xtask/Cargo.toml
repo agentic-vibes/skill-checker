@@ -1,0 +1,11 @@
+[package]
+name = "skill-checker-dist"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+flate2 = "1"
+tar = "0.4"
+zip = { version = "6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sha2 = "0.11"
