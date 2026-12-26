@@ -1,6 +1,6 @@
 # Reviewing a skill before distribution
 
-The [beta.10 release](https://github.com/agentic-vibes/skill-checker/releases/tag/v0.1.0-beta.10) reduces false positives in the [100-skill comparison](popular-skills.md#rust-advisory-checks-after-beta9). See the [installation guide](../README.md#installation) for binaries. To build from source, run `cargo build --locked --release`. Run `rules list --verbose --profile PROFILE` for current severities and remediation. The [standard rules](rules.md) still apply unless a profile explicitly changes a field.
+The [0.1.0 release](https://github.com/agentic-vibes/skill-checker/releases/tag/0.1.0) retains the beta.10 rules evaluated in the [100-skill comparison](popular-skills.md#rust-advisory-checks-after-beta9). See the [installation guide](../README.md#installation) for binaries. To build from source, run `cargo build --locked --release`. Run `rules list --verbose --profile PROFILE` for current severities and remediation. The [standard rules](rules.md) still apply unless a profile explicitly changes a field.
 
 ## Content and unattended execution
 
