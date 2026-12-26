@@ -102,7 +102,7 @@ fn main() -> Result<()> {
         } else {
             ("skill-checker", "tar.gz")
         };
-        let file = format!("skill-checker_v{version}_{key}.{ext}");
+        let file = format!("skill-checker_{version}_{key}.{ext}");
         let path = out.join(&file);
         if !assemble {
             let mut build = Command::new("cargo");
@@ -157,6 +157,7 @@ fn installer(version: &str, pins: &str) -> Result<String> {
     let (header, tail) = source
         .split_once("\nversion=")
         .ok_or("missing installer version")?;
+    let (_, tail) = tail.split_once("\ntag=").ok_or("missing installer tag")?;
     let (_, tail) = tail.split_once('\n').ok_or("missing installer body")?;
     let marker = r#"case "${os}_$arch" in"#;
     let (body, tail) = tail.split_once(marker).ok_or("missing installer pins")?;
@@ -164,7 +165,7 @@ fn installer(version: &str, pins: &str) -> Result<String> {
         .split_once("\nesac")
         .ok_or("missing end of installer pins")?;
     Ok(format!(
-        "{header}\nversion={version}\n{body}{marker}\n{pins}esac{footer}"
+        "{header}\nversion={version}\ntag=$version\n{body}{marker}\n{pins}esac{footer}"
     ))
 }
 
@@ -174,7 +175,7 @@ mod tests {
     #[test]
     fn project_installer_replaces_old_pins() {
         let text = installer("1.2.3", "    linux_amd64) expected=abc ;;\n").unwrap();
-        assert!(text.contains("\nversion=1.2.3\n"));
+        assert!(text.contains("\nversion=1.2.3\ntag=$version\n"));
         assert!(text.contains("linux_amd64) expected=abc ;;\nesac"));
         assert_eq!(text.matches(") expected=").count(), 1);
         assert!(text.contains("Archive SHA-256 mismatch."));

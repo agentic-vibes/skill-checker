@@ -10,6 +10,7 @@ case "$#:${1-}" in
 esac
 
 version=0.1.0-beta.10
+tag=v$version
 ext=tar.gz
 exe=skill-checker
 machine=$(uname -m)
@@ -53,8 +54,8 @@ fi
 
 work=$(mktemp -d ./.tools/.install-XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
-file="skill-checker_v${version}_${os}_${arch}.$ext"
-url="https://github.com/agentic-vibes/skill-checker/releases/download/v$version/$file"
+file="skill-checker_${tag}_${os}_${arch}.$ext"
+url="https://github.com/agentic-vibes/skill-checker/releases/download/$tag/$file"
 (
     cd "$work"
     curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$file" "$url"
