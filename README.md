@@ -146,6 +146,18 @@ skill-checker check testdata/good
 {"complete":true,"summary":{"skills":1,"errors":0,"warnings":0,"info":0,"suppressed":0}}
 ```
 
+## Distribution review from source
+
+Build the current branch to use the [host profiles, script checks, dependency inventory and estimated budgets](docs/distribution-review.md). The beta.8 release predates these features.
+
+```sh
+skill-checker check --profile claude-code --format json skills/
+skill-checker graph --format mermaid skills/
+skill-checker graph --changed shared/guide.md skills/
+```
+
+See the [labeled public benchmark](docs/popular-skills.md#labeled-package-runner-benchmark) for measurement scope and limitations.
+
 ## What it does
 
 The checker validates frontmatter, detects nested skills and follows local references. A nested `SKILL.md` triggers a layout warning and stays outside the independent skill count. The `claude-code` profile recognizes invocation flags, fork context, hooks and tool lists. The `codex` profile checks optional `agents/openai.yaml` metadata, icon paths and tool declarations.

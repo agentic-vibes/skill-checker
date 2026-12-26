@@ -67,7 +67,7 @@ Script scanning follows a limited set of literal local paths. Examples include s
 
 ## Advisory checks
 
-[Best practices](https://agentskills.io/skill-creation/best-practices) and [progressive disclosure](https://agentskills.io/client-implementation/adding-skills-support) inform QUALITY_BODY_EMPTY, QUALITY_BODY_LINES (500), QUALITY_BODY_TOKENS (5000), QUALITY_DESCRIPTION_TRIGGER (a short list of generic placeholders) and QUALITY_MARKDOWN_FENCE (unclosed backtick or tilde blocks). The fence heuristic handles up to three spaces of indentation and can miss nested list or quote contexts. QUALITY_SCRIPT_PIN looks for common unpinned package invocations and interactive shell patterns based on [script guidance](https://agentskills.io/skill-creation/using-scripts). A bare npx command can resolve a dependency pinned locally. The rule flags explicit @latest usage, unversioned package installs and selected interactive commands.
+[Best practices](https://agentskills.io/skill-creation/best-practices) and [progressive disclosure](https://agentskills.io/client-implementation/adding-skills-support) inform QUALITY_BODY_EMPTY, QUALITY_BODY_LINES (500), QUALITY_BODY_TOKENS (5000), QUALITY_DESCRIPTION_TRIGGER (a short list of generic placeholders) and QUALITY_MARKDOWN_FENCE (unclosed backtick or tilde blocks). The fence heuristic handles up to three spaces of indentation and can miss nested list or quote contexts. QUALITY_SCRIPT_PIN covers package versions. QUALITY_INTERACTIVE covers prompts. See the [distribution review](distribution-review.md) for rule decisions, policy migration, profile revisions and known limitations.
 
 Token counts are **estimated** as the ceiling of Unicode code points divided by four for each measured segment. Frontmatter includes delimiters, the body starts on the next line, and both use normalized LF. Each skill counts a reachable text file once. Catalog totals sum per-skill costs, including shared resources for each consumer. These values depend on language and formatting. No tokenizer or model is downloaded. Discovery cost is reported without a mandatory budget.
 
@@ -85,6 +85,8 @@ For Bash files, an offline syntax tree adds context to these checks. Parse failu
 Split recursive removal flags and `--recursive` are also recognized.
 
 ## Host subsets
+
+See the [current profile contracts](distribution-review.md#host-contract-snapshot-of-2026-12-26) for additional fields and profiles.
 
 Reviewed [Claude Code Skills](https://code.claude.com/docs/en/skills) and [OpenAI Skills](https://developers.openai.com/codex/skills) on 2026-12-25. The latter redirects to the build-skills guide. Profiles extend the strict base.
 

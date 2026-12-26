@@ -9,9 +9,9 @@ use yaml_rust2::{
 pub struct Node {
     line: usize,
     col: usize,
-    value: String,
+    pub value: String,
     string: bool,
-    boolean: bool,
+    pub boolean: bool,
     map: bool,
     seq: bool,
     items: Vec<Node>,
@@ -28,10 +28,10 @@ impl Node {
     fn get(&self, key: &str) -> Option<&Node> {
         self.pairs().find(|(k, _)| k.value == key).map(|(_, v)| v)
     }
-    fn text(&self) -> bool {
+    pub fn text(&self) -> bool {
         self.string && !self.value.trim().is_empty()
     }
-    fn list(&self, check: impl Fn(&Node) -> bool) -> bool {
+    pub fn list(&self, check: impl Fn(&Node) -> bool) -> bool {
         self.seq && !self.items.is_empty() && self.items.iter().all(check)
     }
     fn invalid_entry(&self) -> Option<&Node> {
@@ -130,6 +130,7 @@ pub fn mapping(s: &str) -> Option<Node> {
     }
 }
 pub struct Document<'a> {
+    pub manual: bool,
     pub header: &'a str,
     pub body: &'a str,
     pub start: usize,
@@ -140,6 +141,7 @@ pub struct Document<'a> {
 }
 pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
     let mut d = Document {
+        manual: false,
         header: "",
         body: s,
         start: 1,
@@ -167,6 +169,20 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
         d.issues.push(issue("SPEC_FRONTMATTER", 0, 0, ""));
         return d;
     };
+    let fork = meta.get("context").is_some_and(|v| v.value == "fork");
+    let manual = matches!(
+        profile,
+        "claude-code" | "cursor" | "github-copilot" | "opencode"
+    ) && meta
+        .get("disable-model-invocation")
+        .is_some_and(|v| v.boolean && v.value.eq_ignore_ascii_case("true"));
+    d.manual = if profile == "opencode" {
+        meta.get("metadata")
+            .and_then(|n| n.get("opencode/autoinvoke"))
+            .map_or(manual, |n| n.value.eq_ignore_ascii_case("false"))
+    } else {
+        manual
+    };
     for (key, id, msg) in [
         ("name", "SPEC_NAME", "Missing name."),
         (
@@ -175,6 +191,11 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
             "Missing or non-text description.",
         ),
     ] {
+        if key == "name" && matches!(profile, "antigravity" | "opencode") && meta.get(key).is_none()
+        {
+            d.name = folder.into();
+            continue;
+        }
         if meta.get(key).is_none() {
             d.issues.push(issue(id, 0, 0, ""));
             d.evidence.insert(id.into(), msg.into());
@@ -188,10 +209,61 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
             d.issues
                 .push(issue("PORTABILITY_NAME", v.line + 1, v.col, ""))
         }
+        if let Some(ok) = hosts::extension(profile, key, v) {
+            if !ok {
+                d.issues.push(issue("HOST_FIELD", k.line + 1, k.col, ""));
+                continue;
+            }
+            if key != "allowed-tools" {
+                continue;
+            }
+        }
+        if key == "allowed-tools" {
+            for tool in std::iter::once(v).chain(&v.items).filter(|n| n.text()) {
+                if let Some(id) = hosts::tools(&tool.value, profile == "claude-code") {
+                    d.issues.push(issue(id, tool.line + 1, tool.col, ""))
+                }
+            }
+            if profile == "github-copilot" {
+                continue;
+            }
+        }
+        if key == "name"
+            && matches!(
+                val,
+                "helper" | "misc" | "utils" | "tool" | "stuff" | "my-skill"
+            )
+        {
+            d.issues
+                .push(issue("QUALITY_VAGUE_NAME", v.line + 1, v.col, ""))
+        }
         if profile == "claude-code" {
+            let action = rx!(
+                r"(?i)^\s*(?:[-*] |\d+\. )?(?:review|check|find|write|create|run|summarize|analyze|research|return|generate|list|report|inspect|search|build|fix|read|explain|compare)\b"
+            );
+            let advisory = match key {
+                "agent" if v.text() && !fork => Some("CLAUDE_AGENT_CONTEXT"),
+                "context" if fork && !d.body.lines().any(|l| action.is_match(l)) => {
+                    Some("CLAUDE_FORK_TASK")
+                }
+                "name" if matches!(val, "synced" | "anthropic-skills") => Some("CLAUDE_RESERVED"),
+                "description" if rx!(r"(?i)^(i |we |you )").is_match(val) => Some("CLAUDE_STYLE"),
+                "argument-hint" if v.text() && !hosts::hint(val) => Some("CLAUDE_HINT"),
+                _ => None,
+            };
+            if let Some(id) = advisory {
+                d.issues.push(issue(id, v.line + 1, v.col, ""));
+                if !matches!(key, "name" | "description") {
+                    continue;
+                }
+            }
+
             let valid = match key {
                 "disable-model-invocation" | "user-invocable" => Some(v.boolean),
-                "argument-hint" | "agent" | "model" => Some(v.text()),
+                "argument-hint" | "agent" => Some(v.text()),
+                "model" => Some(hosts::model(val)),
+                "effort" => Some(matches!(val, "low" | "medium" | "high" | "xhigh" | "max")),
+                "shell" => Some(matches!(val, "bash" | "powershell")),
                 "context" => Some(val == "fork"),
                 "hooks" => Some(v.hooks()),
                 "allowed-tools" if v.seq || val.contains(',') => {
@@ -259,6 +331,9 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
                             | "helper"
                             | "a skill"
                             | "use when needed"
+                            | "does stuff"
+                            | "use this skill"
+                            | "helps with tasks"
                             | "..."
                     ) {
                         d.issues
@@ -271,14 +346,34 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
             "license" => v.string,
             "allowed-tools" => v.text() && !val.contains([',', '\n', '\t']),
             "metadata" => {
-                if let Some(b) = v.invalid_entry() {
+                if profile == "opencode" && v.map {
+                    for (field, item) in v.pairs() {
+                        if field.value == "opencode/autoinvoke" {
+                            if !item.boolean && !matches!(item.value.as_str(), "true" | "false") {
+                                d.issues
+                                    .push(issue("HOST_FIELD", field.line + 1, field.col, ""))
+                            }
+                        } else if !item.string {
+                            d.issues
+                                .push(issue("SPEC_METADATA", field.line + 1, field.col, ""))
+                        }
+                    }
+                } else if let Some(b) = v.invalid_entry() {
                     d.issues.push(issue("SPEC_METADATA", b.line + 1, b.col, ""))
                 }
                 continue;
             }
             _ => {
-                d.issues
-                    .push(issue("SPEC_EXTRA_FIELD", k.line + 1, k.col, key));
+                d.issues.push(issue(
+                    if profile == "codex" {
+                        "CODEX_FRONTMATTER"
+                    } else {
+                        "SPEC_EXTRA_FIELD"
+                    },
+                    k.line + 1,
+                    k.col,
+                    if profile == "codex" { "" } else { key },
+                ));
                 continue;
             }
         };
@@ -293,22 +388,49 @@ pub fn document<'a>(s: &'a str, folder: &str, profile: &str) -> Document<'a> {
     }
     d
 }
-pub fn codex(s: &str, issues: &mut Vec<Issue>) -> Vec<Link> {
+pub fn codex(s: &str, issues: &mut Vec<Issue>) -> (Vec<Link>, bool) {
     let mut links = vec![];
     let Some(root) = mapping(s) else {
         issues.push(issue("CODEX_MANIFEST", 0, 0, ""));
-        return links;
+        return (links, false);
     };
+    let mut ignored = vec![];
     let mut invalid = |n: &Node| issues.push(issue("CODEX_MANIFEST", n.line, n.col, ""));
     for (key, v) in root.pairs() {
+        if !matches!(key.value.as_str(), "interface" | "policy" | "dependencies") {
+            ignored.push(issue("CODEX_IGNORED", key.line, key.col, ""));
+            continue;
+        }
         if !v.map {
             invalid(v);
             continue;
         }
+        for (k, _) in v.pairs() {
+            if matches!(key.value.as_str(), "policy" | "dependencies")
+                && k.value
+                    != if key.value == "policy" {
+                        "allow_implicit_invocation"
+                    } else {
+                        "tools"
+                    }
+            {
+                ignored.push(issue("CODEX_IGNORED", k.line, k.col, ""))
+            }
+        }
         match key.value.as_str() {
             "interface" => {
                 for (k, n) in v.pairs() {
-                    if !n.text() {
+                    if !matches!(
+                        k.value.as_str(),
+                        "display_name"
+                            | "short_description"
+                            | "icon_small"
+                            | "icon_large"
+                            | "brand_color"
+                            | "default_prompt"
+                    ) {
+                        ignored.push(issue("CODEX_IGNORED", k.line, k.col, ""))
+                    } else if !n.text() {
                         invalid(n)
                     } else if matches!(k.value.as_str(), "icon_small" | "icon_large") {
                         links.push(Link::new(&n.value, n.line))
@@ -325,6 +447,14 @@ pub fn codex(s: &str, issues: &mut Vec<Issue>) -> Vec<Link> {
             "dependencies" => {
                 if let Some(t) = v.get("tools").filter(|n| n.seq) {
                     for tool in &t.items {
+                        for (k, _) in tool.pairs() {
+                            if !matches!(
+                                k.value.as_str(),
+                                "type" | "value" | "description" | "transport" | "url"
+                            ) {
+                                ignored.push(issue("CODEX_IGNORED", k.line, k.col, ""))
+                            }
+                        }
                         if !tool.get("type").is_some_and(Node::text)
                             || !tool.get("value").is_some_and(Node::text)
                             || tool.invalid_entry().is_some()
@@ -339,5 +469,10 @@ pub fn codex(s: &str, issues: &mut Vec<Issue>) -> Vec<Link> {
             _ => invalid(v),
         }
     }
-    links
+    issues.extend(ignored);
+    let manual = root
+        .get("policy")
+        .and_then(|n| n.get("allow_implicit_invocation"))
+        .is_some_and(|v| v.boolean && v.value.eq_ignore_ascii_case("false"));
+    (links, manual)
 }

@@ -5,6 +5,7 @@ use std::rc::Rc;
 impl Scan<'_> {
     fn resolve(
         &mut self,
+        start: &str,
         from: &str,
         dir: &str,
         link: &Link,
@@ -16,6 +17,7 @@ impl Scan<'_> {
         }
         macro_rules! reject {
             ($id:expr,$msg:expr) => {{
+                self.dependency(start, from, None, link.line);
                 self.emit(from, $id, link.line, 0, $msg, &link.target);
                 return None;
             }};
@@ -140,7 +142,33 @@ impl Scan<'_> {
         Some((p, !link.import && !sibling))
     }
     // Breadth first per skill. Cache parsing across consumers of a shared guide.
-    pub fn walk(&mut self, start: &str, links: Vec<Link>, m: &mut Metrics) {
+    pub fn walk(&mut self, start: &str, links: Vec<Link>, m: &mut Metrics, skill: &str) -> bool {
+        let mut manifest_guard = false;
+        if self.c.graph {
+            self.dependency(start, start, Some(start), 0);
+        }
+        let requirement =
+            rx!(r"(?i)^(?:compatibility:|.*\b(?:requires?|prerequisites|requirements|install)\b)");
+        let declarations = skill
+            .lines()
+            .filter(|l| requirement.is_match(l))
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        let runtimes: HashSet<_> = [
+            "python",
+            "python3",
+            "node",
+            "bash",
+            "sh",
+            "ruby",
+            "php",
+            "pwsh",
+            "powershell",
+        ]
+        .into_iter()
+        .filter(|name| declarations.contains(name))
+        .collect();
         let mut seen = HashSet::from([start.to_owned()]);
         let mut q = VecDeque::from([(
             start.to_owned(),
@@ -157,9 +185,12 @@ impl Scan<'_> {
                     if let Ok(data) = self.read(&p) {
                         self.sources
                             .insert(p.clone(), digest(&data.replace("\r\n", "\n")));
+                        self.dependency(start, start, Some(&p), 0);
+                        seen.insert(p.clone());
                         m.resource_tokens += tokens(&data);
                         let mut issues = signals::scan(&data, "yaml");
-                        let links = spec::codex(&data, &mut issues);
+                        let (links, manual) = spec::codex(&data, &mut issues);
+                        manifest_guard = manual;
                         self.issues(&p, issues);
                         q.push_back((p, parent(start).into(), Rc::new(links), 1))
                     } else {
@@ -186,17 +217,37 @@ impl Scan<'_> {
                 .collect::<Vec<_>>();
             for link in links.iter().chain(&extra) {
                 if !self.budget() {
-                    return;
+                    return manifest_guard;
                 }
-                let Some((p, edge)) = self.resolve(&from, &dir, link, m) else {
+                let Some((p, edge)) = self.resolve(start, &from, &dir, link, m) else {
                     continue;
                 };
+                self.dependency(start, &from, Some(&p), link.line);
+                if let Some(runtime) = &link.runtime {
+                    let name = match runtime.as_str() {
+                        "python3" => "python",
+                        "pwsh" => "powershell",
+                        n => n,
+                    };
+                    if !runtimes.contains(name) && !runtimes.contains(runtime.as_str()) {
+                        self.emit(&from, "QUALITY_RUNTIME", link.line, 0, name, "")
+                    }
+                }
                 self.reached.insert(p.clone());
                 if edge && fresh {
                     self.edges
                         .get_mut(&from)
                         .unwrap()
                         .push((p.clone(), link.line))
+                }
+                if link.direct {
+                    #[cfg(unix)]
+                    if !self.executable(&p) {
+                        self.emit(&p, "QUALITY_EXECUTABLE", 0, 0, "", "")
+                    }
+                    if self.shebangs.get(&p) == Some(&false) {
+                        self.emit(&p, "QUALITY_SHEBANG", 1, 1, "", "")
+                    }
                 }
                 if !seen.insert(p.clone()) {
                     continue;
@@ -220,6 +271,8 @@ impl Scan<'_> {
                     && !matches!(
                         ext.as_str(),
                         "txt"
+                            | "ps1"
+                            | "bash"
                             | "py"
                             | "js"
                             | "mjs"
@@ -244,6 +297,29 @@ impl Scan<'_> {
                     };
                     self.sources
                         .insert(p.clone(), digest(&data.replace("\r\n", "\n")));
+                    let shebang = rx!(r"^#![ \t]*/\S+").is_match(&data);
+                    self.shebangs.insert(p.clone(), shebang);
+                    if link.direct && !shebang {
+                        self.emit(&p, "QUALITY_SHEBANG", 1, 1, "", "")
+                    }
+                    if md
+                        && data.lines().count() > 100
+                        && !rx!(r"(?im)^(?:#{1,6}\s+(?:table of )?contents|.*\]\(#)")
+                            .is_match(&data)
+                    {
+                        self.emit(&p, "QUALITY_NAVIGATION", 1, 1, "", "")
+                    }
+                    let cost = tokens(&data);
+                    if cost >= self.c.max("QUALITY_REFERENCE_TOKENS", usize::MAX) {
+                        self.emit(
+                            &p,
+                            "QUALITY_REFERENCE_TOKENS",
+                            0,
+                            0,
+                            &format!("Estimated {cost}."),
+                            "",
+                        )
+                    }
                     let mut issues = signals::scan(&data, if md { "md" } else { &ext });
                     let out = if md {
                         parse::markdown(&data, 1, self.c, &mut issues)
@@ -251,8 +327,7 @@ impl Scan<'_> {
                         parse::imports(&data, &ext)
                     };
                     self.issues(&p, issues);
-                    self.resources
-                        .insert(p.clone(), (tokens(&data), Rc::new(out)));
+                    self.resources.insert(p.clone(), (cost, Rc::new(out)));
                 }
                 let (cost, out) = &self.resources[&p];
                 m.resource_tokens += cost;
@@ -269,6 +344,7 @@ impl Scan<'_> {
                 m.deepest_depth,
             ))
         }
+        manifest_guard
     }
     pub fn finish_graph(&mut self) {
         let max = self.c.max("REF_DEPTH", 3);

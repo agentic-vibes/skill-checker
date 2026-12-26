@@ -65,7 +65,7 @@ fn yaml_and_hosts() {
         "policy: 0",
         "dependencies: {}",
         "dependencies: {tools: [wrong]}",
-        "other: {}",
+        "policy: {allow_implicit_invocation: 1}",
     ] {
         let mut issues = vec![];
         spec::codex(s, &mut issues);

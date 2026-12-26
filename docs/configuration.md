@@ -36,11 +36,11 @@ suppress:
 
 Only version 1 is supported. All other top-level keys are optional. CLI profile and threshold override YAML, then built-in defaults apply. Configuration errors exit 2. Unknown keys and rule IDs, colliding IDs, invalid levels and downgrading spec rules are errors.
 
-- `profile` selects standard, claude-code or codex. `fail-on` accepts error or warning. Levels are error, warning or info.
+- `profile` selects standard, claude-code, codex, github-copilot, cursor, opencode or antigravity. `fail-on` accepts error or warning. Levels are error, warning or info.
 - `reference-aliases` maps up to 64 literal prefixes ending in / to local directories. The longest matching prefix wins. Prefixes such as `'<tools>/': scripts/` resolve before dynamic path checks. Variables or globs in the remaining suffix are still unverifiable. Use forward slashes. Markdown destinations and inline alias tokens such as `@handbook/setup.md` resolve from the config directory. Ordinary Markdown links resolve from the document. Explicit script invocations like `bash scripts/check.sh` resolve from the enclosing skill. Shared paths must stay within the authorized root. No guessed rewrites.
 - `follow-skills: false` checks the existence of linked SKILL.md files but leaves their contents for independent discovery. By default they participate in graph traversal.
 - `exclude` replaces discovery and orphan-walk defaults. Use up to 128 doublestar globs of at most 512 bytes, without brace expansion. Explicit links are still checked. Hidden skill roots remain discoverable.
-- `rules` accepts a severity and/or a positive integer max. Only the three maxima shown above exist. Body warnings start at the configured value. Reference chains warn beyond their configured depth. Estimated tokens are advisory by default.
+- `rules` accepts a severity and/or a positive integer max. See [estimated budgets](distribution-review.md#estimated-budgets) for additional token and character thresholds. Body warnings start at the configured value. Reference chains warn beyond their configured depth. Estimated tokens are advisory by default.
 - Up to 128 custom rules use unique IDs matching `^[A-Z][A-Z0-9_]{2,63}$` outside the SPEC_ namespace and all built-in IDs. All six fields shown are required. The target is body. Match is required or forbidden. Patterns are nonempty, case-sensitive substrings after CRLF normalization. No templates, commands or executable callbacks.
 - Suppressions require an ID, exact report path, line (0 for an unlocated finding), unique fingerprint and nonblank reason. Matching findings stay visible in JSON with `suppressionReason` and in the suppressed count. Suppressions never clear an incomplete result.
 

@@ -2,6 +2,7 @@ skill-checker — offline Agent Skills validator
   skill-checker check [options] PATH...    SKILL.md, directory or collection
   skill-checker check --format json --fail-on warning skills/
   skill-checker check --config skill-checker.yaml --format github skills/
+  skill-checker graph [--format json|mermaid|dot] [--changed ROOT_RELATIVE_PATH] PATH
   skill-checker explain [options] FINGERPRINT [PATH...]    rescan, default .
   skill-checker rules list [--profile standard] [--verbose]
   skill-checker rules explain [--verbose] SPEC_NAME
@@ -9,7 +10,7 @@ skill-checker — offline Agent Skills validator
 
 Options before paths:
   --level 0|1|2|3                         default 0, promote selected warnings to errors
-  --profile standard|claude-code|codex    default standard
+  --profile standard|claude-code|codex|github-copilot|cursor|opencode|antigravity
   --config FILE                          explicit local policy
   --format agent|text|json|github         default agent (compact JSON)
   --fail-on error|warning                 default error

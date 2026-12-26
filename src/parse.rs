@@ -3,6 +3,7 @@ use pulldown_cmark::{Event, LinkType, Parser, Tag};
 
 pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> Vec<Link> {
     let mut links = vec![];
+    let mut context = review::Context::default();
     let mut marker = "";
     let mut opening = 0;
     let mut offsets = vec![];
@@ -12,6 +13,7 @@ pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> V
         off += line.len();
         let l = line.trim_end_matches(['\n', '\r']);
         let n = start + i;
+        let active = context.active(l, "md");
         if let Some(m) = rx!(r"^ {0,3}(`{3,}|~{3,})(.*)$").captures(l) {
             let fence = m.get(1).unwrap().as_str();
             if marker.is_empty() && (!fence.starts_with('`') || !m[2].contains('`')) {
@@ -22,11 +24,34 @@ pub fn markdown(s: &str, start: usize, c: &Config, issues: &mut Vec<Issue>) -> V
             }
             continue;
         }
-        for m in rx!(r#"(^|[ \t`'"]|<this skill's directory>/)((?:\./)?(scripts|references|assets)[/\\][^\s`'"()]+)"#).captures_iter(l){
- let before=&l[..m.get(2).unwrap().start()];
- let explicit=&m[3]=="scripts"&&(before.trim().is_empty()||!marker.is_empty()||rx!(r#"(?i)(?:^|[ `])(?:run|execute|through|via|bash|sh|node|python3?|ruby|php) +[`'"]?$"#).is_match(before));
- links.push(Link{relative:true,mention:!explicit,..Link::new(m[2].trim_end_matches(['.',',',';',':']),n)});
- }
+        let resources = rx!(
+            r#"(^|[ \t`'"]|<this skill's directory>/)((?:\./)?(scripts|references|assets)[/\\][^\s`'"()]+)"#
+        );
+        for m in resources.captures_iter(l) {
+            let before = &l[..m.get(2).unwrap().start()];
+            let invocation = rx!(
+                r#"(?i)(?:^|[ `])(?:run|execute|through|via|bash|sh|node|python3?|ruby|php|pwsh|powershell) +[`'"]?$"#
+            );
+            let explicit = &m[3] == "scripts"
+                && (before.trim().is_empty() || !marker.is_empty() || invocation.is_match(before));
+            let command = before.trim_end_matches(['`', '\'', '"']);
+            let runtime = rx!(r"(?i)(?:^|[ `])(python3?|node|ruby|php|pwsh|powershell|bash|sh) +$")
+                .captures(command)
+                .map(|v| v[1].to_lowercase())
+                .filter(|_| active);
+            let direct = active
+                && &m[3] == "scripts"
+                && m[2].starts_with("./")
+                && (command.trim().is_empty()
+                    || rx!(r"(?i)(?:^| )(?:run|execute) +$").is_match(command));
+            links.push(Link {
+                direct,
+                runtime,
+                relative: true,
+                mention: !explicit,
+                ..Link::new(m[2].trim_end_matches(['.', ',', ';', ':']), n)
+            });
+        }
         if marker.is_empty() {
             for m in rx!(r"`([A-Za-z0-9_-]+\.md)`").captures_iter(l) {
                 links.push(Link {

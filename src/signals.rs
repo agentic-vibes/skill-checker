@@ -44,7 +44,9 @@ fn cleanup(line: &str, name: &str) -> bool {
 pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
     let mut out = vec![];
     let md = ext == "md";
-    let bash = ext == "sh";
+    let bash = matches!(ext, "sh" | "bash");
+    let mut context = review::Context::default();
+    let mut wrappers = HashSet::new();
     let ctx = if bash {
         shell::evidence(s)
     } else {
@@ -53,6 +55,9 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
     let risky = if md { md_risk() } else { risk() };
     let (mut temp, mut continued, mut argument, mut example) = ("", false, false, false);
     for (i, line) in s.split('\n').enumerate() {
+        if out.len() > 100_000 {
+            break;
+        }
         let num = i + 1;
         if let Some(m) = secret().find(line) {
             out.push(issue(
@@ -101,6 +106,24 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
         } else {
             line
         };
+        let active = context.active(line, ext) && !c.help && !c.test && !data;
+        if active
+            && matches!(
+                ext,
+                "md" | "sh" | "bash" | "py" | "js" | "ts" | "mjs" | "cjs" | "ps1"
+            )
+        {
+            review::line_checks(context.unguarded(line), line, ext, num, &mut out);
+        }
+        if md && active && wrappers.len() < 16 {
+            // A document can explicitly define a runner as shorthand for a bundled script.
+            let definition = rx!(
+                r"(?i)\bevery\s+`(npx (?:@[\w.-]+/)?[\w.-]+) [^`]+`[^`]*\bmeans\s+`node (?:\S+/)?scripts/[\w./-]+\.(?:mjs|js|cjs)\b"
+            );
+            if let Some(m) = definition.captures(line) {
+                wrappers.insert(m[1].to_owned());
+            }
+        }
         let mut emit = |mut id: &str, pos: usize, msg: &str| {
             let mut detail = msg.to_string();
             if c.help {
@@ -146,13 +169,15 @@ pub fn scan(s: &str, ext: &str) -> Vec<Issue> {
             };
             emit("SEC_RISKY_COMMAND", m.start(), tip)
         }
-        for (id, re) in [
-            ("SEC_PRIVILEGE", privilege()),
-            ("QUALITY_SCRIPT_PIN", pin()),
-        ] {
-            if let Some(m) = re.find(line) {
-                emit(id, m.start(), "")
-            }
+        if let Some(m) = privilege().find(line) {
+            emit("SEC_PRIVILEGE", m.start(), "")
+        }
+        if (active || c.help)
+            && let Some(m) = pin()
+                .find_iter(line)
+                .find(|m| !wrappers.contains(m.as_str().trim_end_matches([' ', '\t', '`', ';'])))
+        {
+            emit("QUALITY_SCRIPT_PIN", m.start(), "")
         }
     }
     out

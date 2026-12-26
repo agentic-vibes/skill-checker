@@ -15,6 +15,14 @@
     "suggestion": "Give each skill a distinct name.",
     "source": "https://agentskills.io/client-implementation/adding-skills-support"
   },
+  "CATALOG_NORMALIZED_NAME": {
+    "id": "CATALOG_NORMALIZED_NAME",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Names coincide after case and separator normalization.",
+    "suggestion": "Use distinct names.",
+    "source": "docs/distribution-review.md"
+  },
   "CATALOG_SHADOW": {
     "id": "CATALOG_SHADOW",
     "category": "compatibility",
@@ -22,6 +30,38 @@
     "message": "Name shadows another scope.",
     "suggestion": "Check scope precedence.",
     "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "CATALOG_SIMILAR_BODY": {
+    "id": "CATALOG_SIMILAR_BODY",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Substantial instruction overlap.",
+    "suggestion": "Consolidate repeated steps or clarify differences.",
+    "source": "docs/distribution-review.md"
+  },
+  "CATALOG_SIMILAR_DESCRIPTION": {
+    "id": "CATALOG_SIMILAR_DESCRIPTION",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Descriptions share most words.",
+    "suggestion": "Differentiate routing descriptions.",
+    "source": "docs/distribution-review.md"
+  },
+  "CATALOG_TRIGGER": {
+    "id": "CATALOG_TRIGGER",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Matching activation clause.",
+    "suggestion": "Specify distinct triggering conditions.",
+    "source": "docs/distribution-review.md"
+  },
+  "CLAUDE_AGENT_CONTEXT": {
+    "id": "CLAUDE_AGENT_CONTEXT",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Agent selection requires fork context.",
+    "suggestion": "Set context to fork or remove agent.",
+    "source": "docs/distribution-review.md"
   },
   "CLAUDE_EXTENSION": {
     "id": "CLAUDE_EXTENSION",
@@ -39,6 +79,78 @@
     "suggestion": "Check field type and supported values.",
     "source": "https://code.claude.com/docs/en/skills"
   },
+  "CLAUDE_FORK_TASK": {
+    "id": "CLAUDE_FORK_TASK",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Forked skill may lack an actionable task.",
+    "suggestion": "Give the subagent an explicit task and output.",
+    "source": "docs/distribution-review.md"
+  },
+  "CLAUDE_HINT": {
+    "id": "CLAUDE_HINT",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Unclear argument hint.",
+    "suggestion": "Use a short balanced hint such as [filename].",
+    "source": "docs/distribution-review.md"
+  },
+  "CLAUDE_RESERVED": {
+    "id": "CLAUDE_RESERVED",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Reserved Claude skill name.",
+    "suggestion": "Rename the folder and skill.",
+    "source": "docs/distribution-review.md"
+  },
+  "CLAUDE_STYLE": {
+    "id": "CLAUDE_STYLE",
+    "category": "compatibility",
+    "severity": "info",
+    "message": "First-person description may confuse routing.",
+    "suggestion": "Describe the task in third person.",
+    "source": "docs/distribution-review.md"
+  },
+  "CLAUDE_TOOL": {
+    "id": "CLAUDE_TOOL",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Unrecognized tool name.",
+    "suggestion": "Check spelling and installed custom tools.",
+    "source": "docs/distribution-review.md"
+  },
+  "CODEX_AUXILIARY": {
+    "id": "CODEX_AUXILIARY",
+    "category": "compatibility",
+    "severity": "info",
+    "message": "Auxiliary documentation may be redundant.",
+    "suggestion": "Keep necessary material in references.",
+    "source": "docs/distribution-review.md"
+  },
+  "CODEX_CATALOG": {
+    "id": "CODEX_CATALOG",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Estimated catalog text exceeds the fallback context allowance.",
+    "suggestion": "Shorten metadata or reduce the active catalog.",
+    "source": "docs/distribution-review.md"
+  },
+  "CODEX_FRONTMATTER": {
+    "id": "CODEX_FRONTMATTER",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Unsupported Codex frontmatter key.",
+    "suggestion": "Move extra data to metadata or remove it.",
+    "source": "docs/distribution-review.md"
+  },
+  "CODEX_IGNORED": {
+    "id": "CODEX_IGNORED",
+    "category": "compatibility",
+    "severity": "info",
+    "message": "Unrecognized manifest field may be ignored.",
+    "suggestion": "Use a documented manifest key.",
+    "source": "docs/distribution-review.md"
+  },
   "CODEX_MANIFEST": {
     "id": "CODEX_MANIFEST",
     "category": "compatibility",
@@ -46,6 +158,14 @@
     "message": "Invalid agents/openai.yaml.",
     "suggestion": "Check interface, policy and tool declarations.",
     "source": "https://developers.openai.com/codex/skills"
+  },
+  "HOST_FIELD": {
+    "id": "HOST_FIELD",
+    "category": "compatibility",
+    "severity": "error",
+    "message": "Invalid host extension value.",
+    "suggestion": "Check the field type and supported values for this profile.",
+    "source": "docs/distribution-review.md"
   },
   "LAYOUT_ENTRY": {
     "id": "LAYOUT_ENTRY",
@@ -71,6 +191,14 @@
     "suggestion": "Use a lowercase directory for scripts, references or assets.",
     "source": "https://agentskills.io/specification"
   },
+  "PORTABILITY_HOME": {
+    "id": "PORTABILITY_HOME",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Path tied to a user account.",
+    "suggestion": "Use a skill-relative path or a configurable home directory.",
+    "source": "docs/distribution-review.md"
+  },
   "PORTABILITY_NAME": {
     "id": "PORTABILITY_NAME",
     "category": "compatibility",
@@ -78,6 +206,14 @@
     "message": "Non-ASCII name.",
     "suggestion": "Verify support on target clients.",
     "source": "https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref"
+  },
+  "PORTABILITY_SEPARATOR": {
+    "id": "PORTABILITY_SEPARATOR",
+    "category": "compatibility",
+    "severity": "warning",
+    "message": "Windows path separator in a resource path.",
+    "suggestion": "Use forward slashes.",
+    "source": "docs/distribution-review.md"
   },
   "QUALITY_BODY_EMPTY": {
     "id": "QUALITY_BODY_EMPTY",
@@ -103,6 +239,14 @@
     "suggestion": "Load details on demand.",
     "source": "https://agentskills.io/skill-creation/best-practices"
   },
+  "QUALITY_CATALOG_TOKENS": {
+    "id": "QUALITY_CATALOG_TOKENS",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Estimated catalog metadata budget reached.",
+    "suggestion": "Shorten descriptions or reduce the active catalog.",
+    "source": "docs/distribution-review.md"
+  },
   "QUALITY_DESCRIPTION_TRIGGER": {
     "id": "QUALITY_DESCRIPTION_TRIGGER",
     "category": "quality",
@@ -110,6 +254,22 @@
     "message": "Generic description.",
     "suggestion": "Describe the task and activation context.",
     "source": "https://agentskills.io/skill-creation/best-practices"
+  },
+  "QUALITY_EXECUTABLE": {
+    "id": "QUALITY_EXECUTABLE",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Direct script lacks executable bits.",
+    "suggestion": "Set the executable bit or invoke an interpreter.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_INTERACTIVE": {
+    "id": "QUALITY_INTERACTIVE",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Command may wait for input.",
+    "suggestion": "Pass arguments or guard the prompt with a terminal check.",
+    "source": "docs/distribution-review.md"
   },
   "QUALITY_MARKDOWN_FENCE": {
     "id": "QUALITY_MARKDOWN_FENCE",
@@ -119,13 +279,85 @@
     "suggestion": "Add a matching closing fence.",
     "source": "https://agentskills.io/skill-creation/best-practices"
   },
+  "QUALITY_METADATA_TOKENS": {
+    "id": "QUALITY_METADATA_TOKENS",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Estimated skill metadata budget reached.",
+    "suggestion": "Shorten frontmatter.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_NAVIGATION": {
+    "id": "QUALITY_NAVIGATION",
+    "category": "quality",
+    "severity": "info",
+    "message": "Long guide without navigation.",
+    "suggestion": "Add a contents list linking to sections.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_POINTER": {
+    "id": "QUALITY_POINTER",
+    "category": "quality",
+    "severity": "info",
+    "message": "Reference lacks a loading condition.",
+    "suggestion": "Say when to open the guide.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_REFERENCE_TOKENS": {
+    "id": "QUALITY_REFERENCE_TOKENS",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Estimated individual reference budget reached.",
+    "suggestion": "Split the reference by task.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_RESOURCE_TOKENS": {
+    "id": "QUALITY_RESOURCE_TOKENS",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Estimated reachable resource budget reached.",
+    "suggestion": "Load smaller references on demand.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_RUNTIME": {
+    "id": "QUALITY_RUNTIME",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Invoked runtime may be undeclared.",
+    "suggestion": "List the runtime in compatibility or prerequisites.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_SCAFFOLD": {
+    "id": "QUALITY_SCAFFOLD",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Incomplete instruction or template marker.",
+    "suggestion": "Replace the placeholder with a concrete step.",
+    "source": "docs/distribution-review.md"
+  },
   "QUALITY_SCRIPT_PIN": {
     "id": "QUALITY_SCRIPT_PIN",
     "category": "quality",
     "severity": "warning",
-    "message": "Possibly unpinned or interactive command.",
-    "suggestion": "Pin dependencies and use noninteractive options.",
+    "message": "Package command may use an unpinned version.",
+    "suggestion": "Pin the package to an exact version.",
     "source": "https://agentskills.io/skill-creation/using-scripts"
+  },
+  "QUALITY_SHEBANG": {
+    "id": "QUALITY_SHEBANG",
+    "category": "quality",
+    "severity": "warning",
+    "message": "Direct script lacks a usable interpreter line.",
+    "suggestion": "Add a shebang or invoke an interpreter explicitly.",
+    "source": "docs/distribution-review.md"
+  },
+  "QUALITY_VAGUE_NAME": {
+    "id": "QUALITY_VAGUE_NAME",
+    "category": "quality",
+    "severity": "info",
+    "message": "Generic skill name.",
+    "suggestion": "Name the operation and its subject.",
+    "source": "docs/distribution-review.md"
   },
   "REF_CYCLE": {
     "id": "REF_CYCLE",
@@ -183,6 +415,22 @@
     "suggestion": "Check indirect usage or link the resource.",
     "source": "https://agentskills.io/skill-creation/best-practices"
   },
+  "SEC_BASH": {
+    "id": "SEC_BASH",
+    "category": "security",
+    "severity": "warning",
+    "message": "Unrestricted Bash access.",
+    "suggestion": "Restrict Bash to necessary commands.",
+    "source": "docs/distribution-review.md"
+  },
+  "SEC_BROAD_TOOLS": {
+    "id": "SEC_BROAD_TOOLS",
+    "category": "security",
+    "severity": "warning",
+    "message": "Tool grant appears broader than necessary.",
+    "suggestion": "List only the required tools and narrow wildcards.",
+    "source": "docs/distribution-review.md"
+  },
   "SEC_COMMAND_EXAMPLE": {
     "id": "SEC_COMMAND_EXAMPLE",
     "category": "security",
@@ -206,6 +454,22 @@
     "message": "Lock removed during acquisition without an apparent ownership check.",
     "suggestion": "Verify that the holder is stale or stop waiting without removing the lock.",
     "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_OBFUSCATED": {
+    "id": "SEC_OBFUSCATED",
+    "category": "security",
+    "severity": "warning",
+    "message": "Encoded command may conceal behavior.",
+    "suggestion": "Review and replace with readable instructions.",
+    "source": "docs/distribution-review.md"
+  },
+  "SEC_OVERRIDE": {
+    "id": "SEC_OVERRIDE",
+    "category": "security",
+    "severity": "warning",
+    "message": "Possible instruction override.",
+    "suggestion": "Review instruction precedence and remove override requests.",
+    "source": "docs/distribution-review.md"
   },
   "SEC_PRIVILEGE": {
     "id": "SEC_PRIVILEGE",
@@ -231,6 +495,14 @@
     "suggestion": "Remove and rotate any genuine credential.",
     "source": "https://agentskills.io/client-implementation/adding-skills-support"
   },
+  "SEC_SIDE_EFFECT": {
+    "id": "SEC_SIDE_EFFECT",
+    "category": "security",
+    "severity": "warning",
+    "message": "Instructions may cause external changes without approval.",
+    "suggestion": "Require explicit confirmation before publishing or deploying.",
+    "source": "docs/distribution-review.md"
+  },
   "SEC_TEMP_CLEANUP": {
     "id": "SEC_TEMP_CLEANUP",
     "category": "security",
@@ -246,6 +518,14 @@
     "message": "Command in quoted test data.",
     "suggestion": "Check that the test treats the input as data.",
     "source": "https://agentskills.io/client-implementation/adding-skills-support"
+  },
+  "SEC_TRANSFER": {
+    "id": "SEC_TRANSFER",
+    "category": "security",
+    "severity": "warning",
+    "message": "Possible outbound transfer of sensitive data.",
+    "suggestion": "Verify destination and minimize transmitted data.",
+    "source": "docs/distribution-review.md"
   },
   "SEC_TRAP_QUOTING": {
     "id": "SEC_TRAP_QUOTING",

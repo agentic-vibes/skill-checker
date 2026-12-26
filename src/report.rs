@@ -72,7 +72,7 @@ pub fn advice(c: &Config, f: &Finding) -> Value {
             expected = format!("A directory named {}/.", base(&f.path).to_lowercase());
             confidence = "high"
         }
-        "QUALITY_SCRIPT_PIN" => expected = "Pinned dependencies and noninteractive steps.".into(),
+        "QUALITY_SCRIPT_PIN" => expected = "Pinned package versions.".into(),
         "SEC_TRAP_QUOTING" => {
             expected =
                 "Cleanup treats the path as one argument even when it contains an apostrophe."
@@ -292,7 +292,7 @@ fn agent(r: Report, verbose: bool) -> Value {
     result["groups"] = Value::Array(groups);
     result
 }
-fn encode(v: &impl Serialize) -> Result<(), String> {
+pub fn encode(v: &impl Serialize) -> Result<(), String> {
     let encoded = serde_json::to_string(v).map_err(|_| "Cannot write report.")?;
     println!(
         "{}",

@@ -5,9 +5,11 @@ use std::io::ErrorKind;
 #[derive(Default)]
 struct Catalog {
     report: Report,
-    names: HashMap<String, usize>,
-    descriptions: HashSet<String>,
+    index: catalog::Index,
+    names: HashMap<String, (usize, String)>,
+    descriptions: HashMap<String, String>,
     emitted: HashSet<String>,
+    budgets: HashSet<&'static str>,
     entries: usize,
     reads: usize,
     bytes: usize,
@@ -30,6 +32,7 @@ pub struct Scan<'a> {
     scope: usize,
     prefix: String,
     pub input: String,
+    pub shebangs: HashMap<String, bool>,
     pub edges: BTreeMap<String, Vec<(String, usize)>>,
     pub reached: HashSet<String>,
     pub depths: BTreeMap<String, Vec<(String, usize, usize)>>,
@@ -158,6 +161,7 @@ impl Catalog {
             scope,
             input: rel.clone(),
             selector,
+            shebangs: HashMap::new(),
             edges: BTreeMap::new(),
             reached: HashSet::new(),
             depths: BTreeMap::new(),
@@ -179,7 +183,28 @@ impl Catalog {
         if s.discover(&s.input.clone(), 0, single).is_err() {
             s.fail("Directory unreadable or discovery limit exceeded.")
         }
+        let tokens = s.catalog.report.metrics.metadata_tokens;
+        let chars = s.catalog.index.codex_chars;
+        for (id, amount, exceeded) in [
+            (
+                "QUALITY_CATALOG_TOKENS",
+                tokens,
+                tokens >= c.max("QUALITY_CATALOG_TOKENS", usize::MAX),
+            ),
+            (
+                "CODEX_CATALOG",
+                chars,
+                c.profile == "codex" && chars > c.max("CODEX_CATALOG", 8000),
+            ),
+        ] {
+            if exceeded && s.catalog.budgets.insert(id) {
+                s.emit(".", id, 0, 0, &format!("Estimated {amount}."), "")
+            }
+        }
         s.finish_graph();
+        if c.graph {
+            s.catalog.report.graph.finish(&s.sources)
+        }
         for p in std::mem::take(&mut s.orphans) {
             if !s.reached.contains(&p) {
                 s.emit(&p, "RESOURCE_ORPHAN", 0, 0, "", "")
@@ -205,6 +230,22 @@ fn reserved(name: &str) -> bool {
     )
 }
 impl Scan<'_> {
+    pub fn dependency(&mut self, skill: &str, from: &str, target: Option<&str>, line: usize) {
+        if self.c.graph && !self.catalog.report.graph.record(skill, from, target, line) {
+            self.fail("Graph storage limit reached or sensitive path detected.")
+        }
+    }
+    #[cfg(unix)]
+    pub fn executable(&mut self, p: &str) -> bool {
+        use cap_std::fs::PermissionsExt;
+        match self.root.symlink_metadata(p) {
+            Ok(m) => m.permissions().mode() & 0o111 != 0,
+            Err(_) => {
+                self.fail("Cannot check executable permissions.");
+                true
+            }
+        }
+    }
     pub fn fail(&mut self, msg: &str) {
         self.catalog.fail(msg)
     }
@@ -434,6 +475,21 @@ impl Scan<'_> {
                 self.emit(&p, "LAYOUT_NESTED", 0, 0, "", "");
                 continue;
             }
+            if depth == 0
+                && self.c.profile == "codex"
+                && *k == Kind::File
+                && matches!(
+                    n.to_ascii_lowercase().as_str(),
+                    "readme.md"
+                        | "changelog.md"
+                        | "installation.md"
+                        | "quick_reference.md"
+                        | "install.md"
+                        | "installation_guide.md"
+                )
+            {
+                self.emit(&p, "CODEX_AUXILIARY", 0, 0, "", "")
+            }
             let special = depth == 0 && reserved(n);
             if special && (*k != Kind::Directory || n.to_lowercase() != *n) {
                 self.emit(
@@ -497,6 +553,9 @@ impl Scan<'_> {
             self.fail("Frontmatter exceeds 64 KiB.")
         }
         let first = self.catalog.report.findings.len();
+        let path = self.display(p);
+        let matches = self.catalog.index.compare(path.clone(), &d);
+        self.issues(p, matches);
         self.issues(p, d.issues);
         for f in &mut self.catalog.report.findings[first..] {
             if !f.advice.is_null()
@@ -510,7 +569,10 @@ impl Scan<'_> {
             }
         }
         if !d.name.is_empty()
-            && let Some(prev) = self.catalog.names.insert(d.name, self.scope)
+            && let Some((prev, other)) = self
+                .catalog
+                .names
+                .insert(d.name, (self.scope, path.clone()))
         {
             self.emit(
                 p,
@@ -521,12 +583,21 @@ impl Scan<'_> {
                 },
                 0,
                 0,
-                "",
+                &format!("Also see {}.", clean(&other)),
                 "",
             )
         }
-        if !d.desc.is_empty() && !self.catalog.descriptions.insert(d.desc) {
-            self.emit(p, "CATALOG_DUPLICATE_DESCRIPTION", 0, 0, "", "")
+        if !d.desc.is_empty()
+            && let Some(other) = self.catalog.descriptions.insert(d.desc, path)
+        {
+            self.emit(
+                p,
+                "CATALOG_DUPLICATE_DESCRIPTION",
+                0,
+                0,
+                &format!("Also see {}.", clean(&other)),
+                "",
+            )
         }
         let mut issues = signals::scan(&data, "md");
         for r in &self.c.custom {
@@ -544,6 +615,7 @@ impl Scan<'_> {
             ..Metrics::new()
         };
         for (id, n, max) in [
+            ("QUALITY_METADATA_TOKENS", m.metadata_tokens, usize::MAX),
             ("QUALITY_BODY_LINES", m.body_lines, 500),
             ("QUALITY_BODY_TOKENS", m.body_tokens, 5000),
         ] {
@@ -553,7 +625,23 @@ impl Scan<'_> {
         }
         let links = parse::markdown(d.body, d.start, self.c, &mut issues);
         self.issues(p, issues);
-        self.walk(p, links, &mut m);
+        let manifest_guard = self.walk(p, links, &mut m, &norm);
+        if !manifest_guard
+            && !d.manual
+            && let Some(hit) = review::side_effect(d.body, d.start)
+        {
+            self.issues(p, vec![hit])
+        }
+        if m.resource_tokens >= self.c.max("QUALITY_RESOURCE_TOKENS", usize::MAX) {
+            self.emit(
+                p,
+                "QUALITY_RESOURCE_TOKENS",
+                0,
+                0,
+                &format!("Estimated {}.", m.resource_tokens),
+                "",
+            )
+        }
         self.layout(dir, list, 0, false);
         m.total_tokens = m.metadata_tokens + m.body_tokens + m.resource_tokens;
         let mut key = self.display(p);
