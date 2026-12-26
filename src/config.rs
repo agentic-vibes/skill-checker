@@ -47,6 +47,8 @@ pub struct Exception {
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Config {
+    #[serde(skip)]
+    pub graph: bool,
     version: usize,
     level: usize,
     pub follow_skills: bool,
@@ -71,6 +73,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            graph: false,
             version: 0,
             level: 0,
             follow_skills: true,
@@ -157,7 +160,7 @@ impl Config {
             }
         }
         let l = &c.limits;
-        if !matches!(c.profile.as_str(), "standard" | "claude-code" | "codex")
+        if !hosts::PROFILES.contains(&c.profile.as_str())
             || !matches!(c.fail.as_str(), "warning" | "error")
             || !(1..=128).contains(&l.depth)
             || !(1..=100000).contains(&l.files)
@@ -224,8 +227,12 @@ impl Config {
             );
         }
         c.registry.retain(|id, _| match id.as_str() {
-            "CLAUDE_FIELD" | "CLAUDE_EXTENSION" => c.profile == "claude-code",
-            "CODEX_MANIFEST" => c.profile == "codex",
+            id if id.starts_with("CLAUDE_") => c.profile == "claude-code",
+            "HOST_FIELD" => matches!(
+                c.profile.as_str(),
+                "github-copilot" | "opencode" | "cursor" | "antigravity"
+            ),
+            id if id.starts_with("CODEX_") => c.profile == "codex",
             _ => true,
         });
         for (id, o) in &c.rules {
@@ -235,7 +242,14 @@ impl Config {
                     n == 0
                         || !matches!(
                             id.as_str(),
-                            "QUALITY_BODY_LINES" | "QUALITY_BODY_TOKENS" | "REF_DEPTH"
+                            "QUALITY_BODY_LINES"
+                                | "QUALITY_BODY_TOKENS"
+                                | "REF_DEPTH"
+                                | "QUALITY_METADATA_TOKENS"
+                                | "QUALITY_REFERENCE_TOKENS"
+                                | "QUALITY_RESOURCE_TOKENS"
+                                | "QUALITY_CATALOG_TOKENS"
+                                | "CODEX_CATALOG"
                         )
                 })
             {

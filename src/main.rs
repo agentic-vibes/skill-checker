@@ -15,11 +15,15 @@ macro_rules! rx {
         &*R
     }};
 }
+mod catalog;
 mod config;
+mod dependencies;
 mod graph;
+mod hosts;
 mod parse;
 mod patterns;
 mod report;
+mod review;
 mod scan;
 mod shell;
 mod signals;
@@ -96,6 +100,8 @@ impl Metrics {
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Report {
+    #[serde(skip)]
+    graph: dependencies::Graph,
     schema_version: u8,
     tool_version: &'static str,
     profiles: Vec<String>,
@@ -111,6 +117,8 @@ struct Report {
 struct Link {
     target: String,
     line: usize,
+    direct: bool,
+    runtime: Option<String>,
     policy: bool,
     import: bool,
     mention: bool,
@@ -174,7 +182,7 @@ fn run() -> Result<u8, String> {
             return Ok(0);
         }
         "rules" => cmd = format!("rules {}", args.next().ok_or(HELP)?),
-        "check" | "explain" => (),
+        "graph" | "check" | "explain" => (),
         _ => return Err("Unknown command. See --help.".into()),
     }
     let mut opts = HashMap::new();
@@ -202,6 +210,7 @@ fn run() -> Result<u8, String> {
                 };
                 continue;
             }
+            "changed" | "format" if cmd == "graph" => (),
             "level" | "config" | "profile" => (),
             "mode" if matches!(cmd.as_str(), "check" | "explain") => (),
             "format" | "fail-on" if cmd == "check" => (),
@@ -214,7 +223,23 @@ fn run() -> Result<u8, String> {
     }
     let mut paths: Vec<_> = args.collect();
     let file = opts.get("config").map_or("", String::as_str);
-    let c = Config::load(file, &opts)?;
+    let mut c = Config::load(file, &opts)?;
+    if cmd == "graph" {
+        let format = opts.get("format").map_or("json", String::as_str);
+        if paths.len() != 1
+            || !matches!(format, "json" | "mermaid" | "dot")
+            || format != "json" && opts.contains_key("changed")
+        {
+            return Err(HELP.into());
+        }
+        c.graph = true;
+        let r = scan::analyze(&c, file, &paths, false, None);
+        if !r.complete {
+            return Err(r.reason);
+        }
+        r.graph.write(format, opts.get("changed"))?;
+        return Ok(0);
+    }
     if cmd.starts_with("rules ") {
         let ids = match cmd.as_str() {
             "rules list" if paths.is_empty() => c.registry.keys().cloned().collect(),

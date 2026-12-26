@@ -1,0 +1,12 @@
+[
+  [1, "find-skills", true, "f9b871b279ed2af6400435f7f1ed4168e8e2db9f86b94c4baba0a50a235c09a6"],
+  [2, "agent-browser", true, "5cd77d86dd53dfac68c20f43c52837db19a1847643e310b8d656b4390e15d876"],
+  [3, "hyperframes-cli", false, "881e678d8678609365544211b71a34f9d8d79d530d1a21583b4200dd41f513b7"],
+  [4, "hyperframes", false, "2c7f4ce0ca70e22d768f4108dacdbd50697b1f1779111dba4ac50934981b405a"],
+  [5, "media-use", false, "da37a56a785cf3bcbea95406a78a2d0e6c0232463fa8febd45558c56db2568e2"],
+  [6, "hyperframes-registry", false, "88a79201ff0d08bc6da0153023270de885adeb4e883b260cce2ad49ad3ea4e78"],
+  [7, "grill-me", false, "caaf8b8de1684f96e26b28f3c29189db5c89cce4b73e1c93d86164f66ef88637"],
+  [10, "tdd", false, "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de"],
+  [12, "frontend-design", false, "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"],
+  [14, "handoff", false, "b6976f8159ee2d55c4810f955bbf6e16183c80ffcaff6f9627c0d7b6fa96fb05"]
+]

@@ -138,3 +138,22 @@ Counts describe rule matches. Single-skill scans deliberately isolate each direc
 | 108 | [lark-shared](https://github.com/larksuite/cli/tree/c1a2a8afdbabd612be2294feb862a0f8277203f4/skills/lark-shared) | larksuite/cli | 527,938 | 2 → 2 | 0 → 0 | 1 | 1 |
 | 109 | [lark-drive](https://github.com/larksuite/cli/tree/c1a2a8afdbabd612be2294feb862a0f8277203f4/skills/lark-drive) | larksuite/cli | 525,185 | 123 → 130 | 3 → 3 | 0 | 1 |
 | | **Total** | | | **256 → 235** | **432 → 195** | **3,648** | |
+
+## Labeled package runner benchmark
+
+We reviewed ten pinned SKILL.md entry points from the table above for one binary question. Does the document instruct a reader to run an unversioned package through a supported package manager? Each file contributes one prediction based on the presence of QUALITY_SCRIPT_PIN. The historical table above has no ground truth and contributes no accuracy counts.
+
+| Source build | True positives | False positives | False negatives | True negatives | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 036ef49145b355fc782c9b2f53ed9dda26564104 | 1 | 0 | 1 | 8 | 100% | 50% |
+| Issue 3 changes | 2 | 0 | 0 | 8 | 100% | 100% |
+
+Rank 1 uses bare npx and was missed by beta.8. Rank 2 installs an unversioned npm package. Ranks 3–6 define npx as shorthand for a local Node wrapper on line 6. We labeled these negative along with ranks 7, 10, 12 and 14, which lack a matching install or runner instruction. The first implementation flagged all four shorthands. We added a regression and refined the rule on this sample. The 50 percentage point gain in recall and unchanged precision describe a small development set with only two positives. They do not predict performance on new catalogs or other rules.
+
+To reproduce, build the baseline commit and current tree separately with `cargo build --locked --release`. From each linked tree above, place the raw SKILL.md bytes in a directory under the decimal rank without an extension. The [label file](../tests/public-labels.json) pins ranks, names, expected presence and SHA-256. Run from the current repository root.
+
+```sh
+python3 scripts/benchmark-review.py /path/to/numbered-files /path/to/beta8/skill-checker target/release/skill-checker
+```
+
+The Python standard-library harness verifies bytes, stages each entry point alone in a temporary directory and runs each checker offline. It rejects incomplete scans. It ignores unrelated diagnostics such as missing resources in the isolated copies. Precision is TP/(TP+FP) and recall is TP/(TP+FN). The [synthetic CLI pairs](../tests/review.jsonl) separately test positions, severity, exit codes and negative cases.

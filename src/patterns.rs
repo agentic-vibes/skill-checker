@@ -24,7 +24,7 @@ pub fn md_risk() -> &'static regex::Regex {
 }
 pub fn pin() -> &'static regex::Regex {
     rx!(
-        r###"\b(?:npm (?:i|install)(?: -g| --global)?|pip3? install|uvx)\s+((?:@[\w.-]+/)?\w[\w.-]*)(?:@latest)?(?:\s|\x60|$)|\bnpx\s+(?:@[\w.-]+/)?[\w.-]+@latest\b|\b(?:read -p|npm init$|git add -p)"###
+        r"\b(?:npm (?:i|install)|pip3? install|uvx|npx|pnpm dlx|yarn dlx|bunx)\s+(?:(?:-g|--global|-y|--yes)\s+)*(?:@[\w.-]+/)?\w[\w.-]*(?:@(?:latest|next|[~^*][\w.*-]*))?(?:\s|\x60|;|$)"
     )
 }
 pub fn placeholder() -> &'static regex::Regex {
