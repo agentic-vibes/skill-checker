@@ -11,7 +11,7 @@ Prebuilt binaries support macOS, Linux and Windows on AMD64 and ARM64. Installat
 
 ## Installation
 
-Save `install-skill-checker.sh` from the [release assets](https://github.com/agentic-vibes/skill-checker/releases) in your project root. Review the script and commit it so developers and CI use the same pinned version and SHA-256 checksums.
+Save [install-skill-checker.sh](https://github.com/agentic-vibes/skill-checker/releases/download/0.1.0/install-skill-checker.sh) from [release 0.1.0](https://github.com/agentic-vibes/skill-checker/releases/tag/0.1.0) in your project root. Review the script and commit it so developers and CI use the same pinned version and SHA-256 checksums.
 
 ```sh
 sh install-skill-checker.sh
