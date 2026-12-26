@@ -10,6 +10,7 @@ cat > "$work/curl" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
 file=${!#}
+file=${file##*/}
 [[ "$*" == *"https://github.com/agentic-vibes/skill-checker/releases/download/$VERSION/$file"* ]]
 cp "$ARCHIVES/$file" "$file"
 if [[ "${CORRUPT:-}" && "$file" != SHA256SUMS ]]; then echo damaged >> "$file"; fi
@@ -17,6 +18,7 @@ MOCK
 chmod +x "$work/curl"
 export PATH="$work:$PATH"
 bash scripts/action.sh
+bash scripts/test-project-install.sh
 if CORRUPT=yes bash scripts/action.sh; then echo "Accepted corrupt archive"; exit 1; fi
 if VERSION=latest bash scripts/action.sh; then echo "Accepted floating version"; exit 1; fi
 
