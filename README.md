@@ -92,3 +92,7 @@ See the [development guidelines](AGENTS.md) for module responsibilities, offline
 ## License
 
 Skill Checker is available under the [MIT license](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES).
+
+## Optional local CLI profile
+
+The binary reads an explicit user connection from `~/.config/agentic-vibes/components.json` with absolute `profiles` and `logs` directory paths. Use private directories outside the project. Without this file the CLI keeps its original behavior. The entry point applies `skill-checker.json` defaults to `check` ("profile", "level"). Explicit flags take precedence. Invalid profiles are ignored. The CLI writes bounded start and completion events to `skill-checker.events` without arguments or command output. This works with absolute executable paths. Remove the connection file to disconnect. The adapter uses chrono for UTC timestamps and libc for Unix file flags.
