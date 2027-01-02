@@ -169,8 +169,12 @@ fn digest(s: &str) -> String {
         .map(|b| format!("{b:02x}"))
         .collect()
 }
-fn run() -> Result<u8, String> {
-    let mut args = std::env::args().skip(1).peekable();
+fn run(input_args: Vec<std::ffi::OsString>) -> Result<u8, String> {
+    let mut args = input_args
+        .into_iter()
+        .skip(1)
+        .map(|v| v.into_string().expect("invalid argument encoding"))
+        .peekable();
     let mut cmd = args.next().ok_or(HELP)?;
     match cmd.as_str() {
         "update" => {
@@ -333,9 +337,13 @@ fn run() -> Result<u8, String> {
     }
     Ok(if cmd == "explain" { 0 } else { code })
 }
+mod local_profile;
 fn main() -> std::process::ExitCode {
+    local_profile::run(entry)
+}
+fn entry(input_args: Vec<std::ffi::OsString>) -> std::process::ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
-    match std::panic::catch_unwind(run) {
+    match std::panic::catch_unwind(|| run(input_args)) {
         Ok(Ok(n)) => n.into(),
         result => {
             let msg = result
