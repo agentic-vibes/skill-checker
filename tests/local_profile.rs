@@ -29,7 +29,10 @@ fn absolute_binary_reads_profile_without_path() {
     let project = home.join("project");
     fs::create_dir_all(project.join("nested")).unwrap();
     let root = project.canonicalize().unwrap();
-    let key = format!("{:x}", Sha256::digest(root.to_str().unwrap().as_bytes()));
+    let key: String = Sha256::digest(root.to_str().unwrap().as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     let dir = config.join("projects").join(key);
     fs::create_dir_all(dir.join("profiles")).unwrap();
     fs::create_dir_all(dir.join("logs")).unwrap();

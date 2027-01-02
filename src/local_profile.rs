@@ -62,7 +62,6 @@ fn project_dir() -> Option<PathBuf> {
 }
 
 fn connection() -> Option<(PathBuf, PathBuf)> {
-    use sha2::{Digest, Sha256};
     let home = std::env::home_dir().filter(|p| p.is_absolute())?;
     // Only operator-registered projects can select a profile. No project file
     // controls these paths. Prefer the closest registered ancestor.
@@ -70,7 +69,7 @@ fn connection() -> Option<(PathBuf, PathBuf)> {
     if registry.is_dir() && !registry.is_symlink() {
         let here = project_dir()?.canonicalize().ok()?;
         for root in here.ancestors() {
-            let key = format!("{:x}", Sha256::digest(root.to_str()?.as_bytes()));
+            let key = crate::digest(root.to_str()?);
             let dir = registry.join(key);
             if !dir.exists() {
                 continue;
