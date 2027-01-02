@@ -57,8 +57,35 @@ fn read(path: &Path) -> Option<Value> {
     serde_json::from_slice(&bytes).ok()
 }
 
+fn project_dir() -> Option<PathBuf> {
+    std::env::current_dir().ok()
+}
+
 fn connection() -> Option<(PathBuf, PathBuf)> {
+    use sha2::{Digest, Sha256};
     let home = std::env::home_dir().filter(|p| p.is_absolute())?;
+    // Only operator-registered projects can select a profile. No project file
+    // controls these paths. Prefer the closest registered ancestor.
+    let registry = home.join(".config/agentic-vibes/projects");
+    if registry.is_dir() && !registry.is_symlink() {
+        let here = project_dir()?.canonicalize().ok()?;
+        for root in here.ancestors() {
+            let key = format!("{:x}", Sha256::digest(root.to_str()?.as_bytes()));
+            let dir = registry.join(key);
+            if !dir.exists() {
+                continue;
+            }
+            if dir.is_symlink()
+                || read(&dir.join("spec.json"))?["root"].as_str()? != root.to_str()?
+            {
+                return None;
+            }
+            return Some((
+                dir.join("profiles").join(format!("{ID}.json")),
+                dir.join("logs").join(format!("{ID}.events")),
+            ));
+        }
+    }
     let config = read(&home.join(".config/agentic-vibes/components.json"))?;
     let directory = |name: &str| {
         let path = PathBuf::from(config.get(name)?.as_str()?);
